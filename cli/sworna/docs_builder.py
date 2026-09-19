@@ -13,12 +13,17 @@ BUILD_SCRIPT = REPO_ROOT / "scripts" / "build-master-docs.py"
 
 class DocsManager:
     @staticmethod
-    def build():
+    def build(tex_only: bool = False, no_pdf: bool = False):
         """Run the comprehensive master documentation compiler."""
         if not BUILD_SCRIPT.exists():
             print(f"[ERROR] Build script not found: {BUILD_SCRIPT}", file=sys.stderr)
             sys.exit(1)
-        res = subprocess.run([sys.executable, str(BUILD_SCRIPT)], cwd=str(REPO_ROOT))
+        cmd = [sys.executable, str(BUILD_SCRIPT)]
+        if tex_only:
+            cmd.append("--tex-only")
+        elif no_pdf:
+            cmd.append("--no-pdf")
+        res = subprocess.run(cmd, cwd=str(REPO_ROOT))
         sys.exit(res.returncode)
 
     @staticmethod
@@ -53,4 +58,5 @@ class DocsManager:
             for f in missing_files:
                 print(f"  - {f}")
             sys.exit(1)
-        print(f"[OK] All 45 documentation source files verified.")
+        total_sources = (1 if SYNTHESIS_SRC.exists() else 0) + sum(len(chapters) for _, chapters in PARTS_STRUCTURE)
+        print(f"[OK] All {total_sources} documentation source files verified.")

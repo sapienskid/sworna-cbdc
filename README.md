@@ -14,9 +14,8 @@ A two-tier Central Bank Digital Currency (CBDC) platform built on Hyperledger Fa
 
 | Document | Format | Description |
 |:---|:---|:---|
-| **[Master Specification Markdown](docs/SWORNA-CBDC-MASTER-SPECIFICATION.md)** | Markdown | 4,900+ lines covering macroeconomic model, UTXO mechanics, Idemix/Pedersen cryptography, Go FSC flows, FastAPI backend, and workshop runbooks |
-| **[Master Specification PDF](docs/sworna-cbdc-specification.pdf)** | PDF (XeLaTeX) | Stakeholder and executive presentation document with complete math, diagrams, and verification benchmarks |
-| **[Master Specification EPUB](docs/sworna-cbdc-specification.epub)** | EPUB | Full technical manual optimized for mobile and e-readers |
+| **[Master Specification Markdown](docs/SWORNA-CBDC-MASTER-SPECIFICATION.md)** | Markdown | 5,600+ lines covering macroeconomic model, UTXO mechanics, Idemix/Pedersen cryptography, Go FSC flows, FastAPI backend, and workshop runbooks |
+| **[Master Specification LaTeX](main.tex)** | LaTeX (.tex) | Single standalone master specification LaTeX document compiled via Pandoc |
 
 ## Quick Start & Web Portals
 

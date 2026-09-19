@@ -22,6 +22,7 @@ DOCS_DIR = REPO_ROOT / "docs"
 
 SYNTHESIS_SRC = DOCS_DIR / "spec-synthesis.md"
 MASTER_MD = DOCS_DIR / "SWORNA-CBDC-MASTER-SPECIFICATION.md"
+MASTER_TEX = REPO_ROOT / "main.tex"
 MASTER_EPUB = DOCS_DIR / "sworna-cbdc-specification.epub"
 MASTER_PDF = DOCS_DIR / "sworna-cbdc-specification.pdf"
 
@@ -93,6 +94,7 @@ PARTS_STRUCTURE = [
         "System Operations & Specifications",
         [
             ("Deployment Roles & Progression (DEPLOYMENT)", DOCS_DIR / "DEPLOYMENT.md"),
+            ("Lab & Bare-Metal Proxmox Cluster Setup (LAB-AND-PROXMOX-SETUP)", DOCS_DIR / "LAB-AND-PROXMOX-SETUP.md"),
             ("REST Endpoint Catalog (API)", DOCS_DIR / "API.md"),
             ("Subsystem Checklist (FULL-BANKING-SYSTEM)", DOCS_DIR / "FULL-BANKING-SYSTEM.md"),
             ("Roadmap, WBS & Risks (PHASES)", DOCS_DIR / "PHASES.md"),
@@ -125,12 +127,53 @@ PARTS_STRUCTURE = [
             ("Execution Status & Handoff (2026-09-06)", DOCS_DIR / "plans/2026-09-06-execution-status.md"),
             ("Network Layer Notes (network README)", REPO_ROOT / "network/README.md"),
             ("Bibliography (REFERENCES)", DOCS_DIR / "REFERENCES.md"),
-            ("Documentation Index (docs README)", DOCS_DIR / "README.md"),
         ],
     ),
 ]
 
-EMOJI_REPLACEMENTS = {
+UNICODE_REPLACEMENTS = {
+    # Box drawing characters
+    "─": "-",
+    "│": "|",
+    "═": "=",
+    "┌": "+",
+    "┐": "+",
+    "└": "+",
+    "┘": "+",
+    "├": "+",
+    "┤": "+",
+    "┬": "+",
+    "┴": "+",
+    "┼": "+",
+    "╪": "+",
+    # Arrows
+    "→": "->",
+    "➔": "->",
+    "↔": "<->",
+    "←": "<-",
+    "↕": "|",
+    "▼": "v",
+    "▲": "^",
+    "►": ">",
+    "◄": "<",
+    # Typography, punctuation, math
+    "—": "---",
+    "–": "--",
+    "•": "*",
+    "·": "*",
+    "…": "...",
+    "§": "Section ",
+    "−": "-",
+    "≥": ">=",
+    "×": "x",
+    "∏": "PROD",
+    "📖": "[Reference]",
+    "रु": "NPR ",
+    "र": "R",
+    "ू": "s",
+    # Variation selectors and invisibles
+    "\ufe0f": "",
+    # Emojis
     "✅": "[PASS]",
     "❌": "[FAIL]",
     "⚠️": "[WARN]",
@@ -144,9 +187,9 @@ EMOJI_REPLACEMENTS = {
 
 
 def sanitize_text(text: str) -> str:
-    """Normalize emojis to standard textual markers for pristine LaTeX rendering."""
-    for emoji, replacement in EMOJI_REPLACEMENTS.items():
-        text = text.replace(emoji, replacement)
+    """Normalize all unicode/box-drawing characters and emojis to pure ASCII for clean LaTeX/pdflatex rendering."""
+    for char, replacement in UNICODE_REPLACEMENTS.items():
+        text = text.replace(char, replacement)
     return text
 
 
@@ -301,13 +344,13 @@ def build_unified_markdown() -> None:
     print(f"[OK] Wrote {MASTER_MD} ({line_count:,} lines, {byte_size / 1024:.1f} KB)")
 
 
-def check_dependencies() -> None:
-    """Ensure pandoc and xelatex are available on the host."""
+def check_dependencies(need_pdf: bool = True) -> None:
+    """Ensure pandoc and optional latex tools are available on the host."""
     if not shutil.which("pandoc"):
         print("[ERROR] 'pandoc' is not installed or not in PATH.", file=sys.stderr)
         sys.exit(1)
-    if not shutil.which("xelatex"):
-        print("[ERROR] 'xelatex' is not installed or not in PATH.", file=sys.stderr)
+    if need_pdf and not shutil.which("xelatex"):
+        print("[ERROR] 'xelatex' is not installed or not in PATH (required for PDF build).", file=sys.stderr)
         sys.exit(1)
 
 
@@ -330,6 +373,38 @@ def compile_epub() -> None:
     dur = time.time() - start_t
     size_kb = MASTER_EPUB.stat().st_size / 1024
     print(f"[OK] Generated {MASTER_EPUB} ({size_kb:.1f} KB in {dur:.2f}s)")
+
+
+def compile_tex() -> None:
+    """Compile docs/SWORNA-CBDC-MASTER-SPECIFICATION.md into a standalone simple LaTeX (.tex) document."""
+    print("==> Compiling master specification simple LaTeX (.tex) publication via Pandoc...")
+    start_t = time.time()
+    cmd = [
+        "pandoc",
+        str(MASTER_MD),
+        "-s",
+        "-o",
+        str(MASTER_TEX),
+        "--toc",
+        "--number-sections",
+        "-V", "geometry:margin=1in",
+        "-V", "linkcolor=blue",
+        "-V", "urlcolor=blue",
+        "-V", "toccolor=black",
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(f"[ERROR] LaTeX generation failed:\n{res.stderr}", file=sys.stderr)
+        sys.exit(res.returncode)
+
+    # Post-process generated .tex to sanitize any remaining box-drawing / unicode characters
+    tex_content = MASTER_TEX.read_text(encoding="utf-8")
+    clean_tex = sanitize_text(tex_content)
+    MASTER_TEX.write_text(clean_tex, encoding="utf-8")
+
+    dur = time.time() - start_t
+    size_kb = MASTER_TEX.stat().st_size / 1024
+    print(f"[OK] Generated {MASTER_TEX.name} ({size_kb:.1f} KB in {dur:.2f}s)")
 
 
 def compile_pdf() -> None:
@@ -359,15 +434,32 @@ def compile_pdf() -> None:
 
 
 def main():
-    check_dependencies()
+    import argparse
+    parser = argparse.ArgumentParser(description="Sworna CBDC Master Documentation Builder")
+    parser.add_argument("--tex-only", action="store_true", help="Compile only the standalone LaTeX (.tex) master document (No PDF, No EPUB)")
+    parser.add_argument("--no-pdf", action="store_true", help="Skip compiling PDF via XeLaTeX")
+    parser.add_argument("--no-epub", action="store_true", help="Skip compiling EPUB")
+    args = parser.parse_args()
+
+    need_pdf = not (args.tex_only or args.no_pdf)
+    check_dependencies(need_pdf=need_pdf)
     build_unified_markdown()
-    compile_epub()
-    compile_pdf()
+    compile_tex()
+
+    if not args.tex_only and not args.no_epub:
+        compile_epub()
+
+    if need_pdf:
+        compile_pdf()
+
     print("\n========================================================")
     print(" Sworna CBDC Master Documentation Build Complete!")
     print(f" - Markdown : {MASTER_MD}")
-    print(f" - EPUB     : {MASTER_EPUB}")
-    print(f" - PDF      : {MASTER_PDF}")
+    print(f" - LaTeX    : {MASTER_TEX}")
+    if not args.tex_only and not args.no_epub:
+        print(f" - EPUB     : {MASTER_EPUB}")
+    if need_pdf:
+        print(f" - PDF      : {MASTER_PDF}")
     print("========================================================")
 
 

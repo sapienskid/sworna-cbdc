@@ -30,8 +30,6 @@ abstract: |
 
 \newpage
 
-\newpage
-
 ## Executive Summary
 
 Modern central banks face a trilemma in the design of digital sovereign currency: they must guarantee **user privacy**, enforce **regulatory compliance (AML/CFT)**, and maintain **financial stability** without disintermediating commercial banks. 
@@ -52,7 +50,7 @@ Sworna CBDC resolves this trilemma through an engineered synthesis of permission
 
 ### The Central Bank Trilemma and Disintermediation
 
-A direct "single-tier" CBDC model—where citizens hold direct retail accounts at the Central Bank—presents catastrophic systemic risks:
+A direct "single-tier" CBDC model---where citizens hold direct retail accounts at the Central Bank---presents catastrophic systemic risks:
 * **Commercial Bank Disintermediation**: In times of market stress, a flight from commercial bank deposits into risk-free Central Bank digital money would trigger rapid liquidity crises across the private banking sector.
 * **Credit Contraction**: By draining deposit funding from commercial banks, a single-tier CBDC severely restricts the capacity of commercial banks to originate credit, mortgages, and business loans.
 * **Operational Overburden**: Central banks are not consumer-facing organizations; managing millions of KYC verifications, customer support tickets, and lost credentials would paralyze central bank operations.
@@ -185,7 +183,7 @@ Sworna CBDC eliminates the false trade-off between total anonymity (which facili
 ### IBM Idemix: Identity Privacy and Unlinkability
 
 Retail users do not transact using standard X.509 certificates or static public keys. Instead, each customer wallet receives an **Idemix Credential**:
-* The credential is a **Camenisch–Lysyanskaya (CL) blind signature** issued over user-held secret attributes.
+* The credential is a **Camenisch--Lysyanskaya (CL) blind signature** issued over user-held secret attributes.
 * **Blinded Issuance**: During account opening, the user's client blinds the secret key using a random scalar. The Certificate Authority signs the blinded package without ever seeing the raw secret.
 * **One-Time Pseudonyms**: At spend time, the wallet generates a fresh, randomized cryptographic pseudonym ($\text{nym}$) and generates a Zero-Knowledge Proof that it possesses a valid credential signed by the CA.
 * **Unlinkability Guarantee**: Even if an observer intercepts 1,000 transactions originating from the same customer, the mathematical probability of correlating any two transactions to the same wallet is identical to random chance ($1/2^{256}$).
@@ -805,6 +803,7 @@ The complete corpus of 45 repository markdown documents is embedded sequentially
 | Part IV: Token Network Architecture | Token Network 08: Provisioning | `docs/token-network/08-provisioning.md` |
 | Part IV: Token Network Architecture | Token Network 09: Distributed Deployment | `docs/token-network/09-distributed-deployment.md` |
 | Part V: System Operations & Specifications | Deployment Roles & Progression (DEPLOYMENT) | `docs/DEPLOYMENT.md` |
+| Part V: System Operations & Specifications | Lab & Bare-Metal Proxmox Cluster Setup (LAB-AND-PROXMOX-SETUP) | `docs/LAB-AND-PROXMOX-SETUP.md` |
 | Part V: System Operations & Specifications | REST Endpoint Catalog (API) | `docs/API.md` |
 | Part V: System Operations & Specifications | Subsystem Checklist (FULL-BANKING-SYSTEM) | `docs/FULL-BANKING-SYSTEM.md` |
 | Part V: System Operations & Specifications | Roadmap, WBS & Risks (PHASES) | `docs/PHASES.md` |
@@ -827,7 +826,6 @@ The complete corpus of 45 repository markdown documents is embedded sequentially
 | Part VII: Scaling Plans & Appendices | Execution Status & Handoff (2026-09-06) | `docs/plans/2026-09-06-execution-status.md` |
 | Part VII: Scaling Plans & Appendices | Network Layer Notes (network README) | `network/README.md` |
 | Part VII: Scaling Plans & Appendices | Bibliography (REFERENCES) | `docs/REFERENCES.md` |
-| Part VII: Scaling Plans & Appendices | Documentation Index (docs README) | `docs/README.md` |
 
 \newpage
 # Part II: Project Roots & Getting Started
@@ -847,64 +845,72 @@ A two-tier Central Bank Digital Currency (CBDC) platform built on Hyperledger Fa
 - **Central Bank** issues wholesale SWR tokens to commercial banks
 - **Commercial Banks** distribute retail SWR to customers via deposit
 - **Customers** transfer SWR peer-to-peer, intra-bank or inter-bank
-- All transfers are **zero-knowledge** (Idemix/ZKP) — amounts and identities are private
+- All transfers are **zero-knowledge** (Idemix/ZKP) --- amounts and identities are private
 - Settled on a private blockchain (`settlement` channel)
 
-### Quick Start
+### Master Specification (Publication-Ready)
 
-- ****docs/DEMO_AND_UI_GUIDE.md****: Browser portal URLs, login credentials, UI field definitions, and step-by-step presentation script.
-- ****docs/SETUP.md****: Authoritative operational setup runbook, multi-org onboarding, and troubleshooting.
-- ****docs/README.md****: full documentation index, including the deep dives below.
+| Document | Format | Description |
+|:---|:---|:---|
+| ****Master Specification Markdown**** | Markdown | 5,600+ lines covering macroeconomic model, UTXO mechanics, Idemix/Pedersen cryptography, Go FSC flows, FastAPI backend, and workshop runbooks |
+| **[Master Specification LaTeX](main.tex)** | LaTeX (.tex) | Single standalone master specification LaTeX document compiled via Pandoc |
+| **[Master Specification PDF](docs/sworna-cbdc-specification.pdf)** | PDF (XeLaTeX) | Stakeholder and executive presentation document with complete math, diagrams, and verification benchmarks |
+| **[Master Specification EPUB](docs/sworna-cbdc-specification.epub)** | EPUB | Full technical manual optimized for mobile and e-readers |
 
-#### Deep Dives
-
-- ****docs/BLIND-SIGNATURES-AND-PRIVACY.md**** — how the blind-signature / zero-knowledge privacy layer works, step by step.
-- ****docs/AML-COMPLIANCE.md**** — the AML rule engine: KYC tiers, limits, watchlist screening, alerts.
-- ****docs/BACKEND-INTERNALS.md**** — module-by-module walk-through of the FastAPI banking layer.
-- ****docs/SECURITY-MODEL.md**** — trust model, cryptography, auth, and known limitations.
-- ****docs/FRONTEND.md**** — the three-portal React app: architecture and conventions.
+### Quick Start & Web Portals
 
 #### Web Portals & APIs
+- **Central Bank Portal:** `http://<CB_IP>:5273` (Local: `http://localhost:5273`) --- Login: `cbadmin` / `sworna-cb`
+- **Central Bank Swagger API:** `http://<CB_IP>:8100/docs`
+- **Commercial Bank Portals:** `http://<BANK_VM_IP>:5173/b/00k` (Local: `http://localhost:5173`) --- Login: `bank{k}_admin` / `sworna-bank`
+- **Retail Customer View:** `http://<BANK_VM_IP>:5173/b/00k/customer` --- Login: `customer00k_1` / `customer123`
 
-- **Central Bank Portal:** `http://localhost:5273` (or `http://<CB_IP>:5273`) — `cbadmin` / `sworna-cb`
-- **Central Bank API:** `http://localhost:8100/docs` (Swagger UI)
-- **Commercial Bank Portals:** `http://localhost:5173` on each bank VM (or `http://<CB_IP>:5273/b/001` through `/b/005` in sandbox mode)
-
-#### Deploy & Verify with `sworna-cli`
+#### Deploy & Verify with Single Command
 
 ```bash
-# 1. Central Bank VM (Orderer, CB Peer, CCaaS, Issuer, Auditor, Backend :8100, Portal :5273)
+# ================================================================
+# 1. Central Bank Host (Orderer, CB Peer, CCaaS, Issuer, Auditor, Backend :8100, Portal :5273)
+# ================================================================
 ./bin/sworna cb init --provision
 
-# 2. Verify all Central Bank services
-./bin/sworna cb status
-
-# 3. Add a commercial bank (100% Dockerized 1-Step Onboarding):
-# On Bank VM:
+# ================================================================
+# 2. Commercial Bank Host (Any new VM --- 100% Dockerized 1-Step Onboarding):
+# ================================================================
 ./bin/sworna bank join --code 001 --cb-host <CB_IP>
-# Central Bank approves onboarding with 1 click via Web Portal (http://<CB_IP>:5273)
+# (Or directly: ./scripts/bank-docker.sh up 001 <CB_IP>)
 
-# 4. Run automated End-to-End verification (Wholesale Mint + ZKP Transfer + Balance Check)
+# ================================================================
+# 3. Automated End-to-End Verification (Mint + ZKP Transfer + Balance Audit)
+# ================================================================
 ./bin/sworna test e2e
 ```
+
+#### Documentation Index
+- ****docs/DEMO_AND_UI_GUIDE.md****: Browser portal URLs, credentials, UI field definitions, and presentation script.
+- ****docs/SETUP.md****: Authoritative operational setup runbook, multi-org onboarding, and troubleshooting.
+- ****docs/BLIND-SIGNATURES-AND-PRIVACY.md****: Blind signatures (Idemix/CL), Pedersen commitments, range proofs, the auditor gate.
+- ****docs/AML-COMPLIANCE.md****: AML rule engine: KYC tiers, limits, velocity, structuring, watchlist, alerts.
+- ****docs/BACKEND-INTERNALS.md****: Module-by-module walk-through of the FastAPI banking layer.
+- ****docs/SECURITY-MODEL.md****: Trust model, cryptography, auth, and known limitations.
+- ****docs/README.md****: Full documentation index.
 
 ### Architecture
 
 ```
 Central Bank (CB VM)
-  ├── Fabric Orderer           :7050
-  ├── Fabric Peer (CB)         :7051
-  ├── Issuer FSC               :9100 / :9101 (P2P)
-  ├── Auditor FSC              :9000 / :9001 (P2P)
-  ├── Token CA                 :27054
-  ├── Central Bank Backend     :8100 (Docker container)
-  └── Central Bank Portal      :5273 (Docker container)
+  +-- Fabric Orderer           :7050
+  +-- Fabric Peer (CB)         :7051
+  +-- Issuer FSC               :9100 / :9101 (P2P)
+  +-- Auditor FSC              :9000 / :9001 (P2P)
+  +-- Token CA                 :27054
+  +-- Central Bank Backend     :8100 (Docker container)
+  +-- Central Bank Portal      :5273 (Docker container)
 
 Commercial Bank VMs (Banks 001..005)
-  ├── Fabric Peer (Bank k)     :9051 + 2000*(k-1)
-  ├── Owner FSC (owner k)      :9200 + 100*(k-1) / :9201 + 100*(k-1) (P2P)
-  ├── Bank Fabric CA           :20054 + k
-  └── Bank Web Portal          :5173 (Docker container)
+  +-- Fabric Peer (Bank k)     :9051 + 2000*(k-1)
+  +-- Owner FSC (owner k)      :9200 + 100*(k-1) / :9201 + 100*(k-1) (P2P)
+  +-- Bank Fabric CA           :20054 + k
+  +-- Bank Web Portal          :5173 (Docker container)
 ```
 
 ### Network & Lab/Workshop Setup
@@ -934,31 +940,51 @@ In computer labs and multi-VM workshops, VMs communicate seamlessly over **Tails
 
 ### Key Design Decisions
 
-- **CB never touches retail accounts** — minting goes strictly to bank master reserve vaults (`RESERVE-{k}` / `pool_00k_w1`); retail customer accounts are strictly isolated (`pool_00k_w2..wN`)
-- **UTXO change-splitting** — transactions spend tokens in full, returning fresh change notes to sender under zero-knowledge proofs
+- **CB never touches retail accounts** --- minting goes strictly to bank master reserve vaults (`RESERVE-{k}` / `pool_00k_w1`); retail customer accounts are strictly isolated (`pool_00k_w2..wN`)
+- **UTXO change-splitting** --- transactions spend tokens in full, returning fresh change notes to sender under zero-knowledge proofs
 - **Banks self-provision** their Fabric org (peer/admin keys never leave their VM)
 - **Token-SDK Idemix** provides unlinkable ZK proofs for all token operations
 - **Multi-org channel updates** require co-signatures from all existing members (Fabric policy)
-- **1-Command Dockerized Onboarding** — `./bin/sworna bank join --code 00k --cb-host <CB_IP>` eliminates host runtime dependencies
-- **Scripts are idempotent** — re-running deploy or join steps is always safe
+- **1-Command Dockerized Onboarding** --- `./bin/sworna bank join --code 00k --cb-host <CB_IP>` eliminates host runtime dependencies
+- **Scripts are idempotent** --- re-running deploy or join steps is always safe
+
+### Development & Multi-VM Update Workflow
+
+When making enhancements or updating code across multiple machines:
+1. **Develop and test locally**:
+   ```bash
+   cd web && npm run build
+   ```
+2. **Commit and push to GitHub**:
+   ```bash
+   git add .
+   git commit -m "feat/fix: description of changes"
+   git push origin main
+   ```
+3. **Update any running VM with a single pull & restart**:
+   ```bash
+   ssh user@<VM_IP>
+   cd ~/sworna-cbdc
+   git pull origin main
+   docker build -t sworna-web:latest ./web
+   # Restart container:
+   docker restart sworna-cb-web          # on Central Bank VM
+   # Or on Bank VM:
+   docker restart sworna-bank-web-00k    # e.g. sworna-bank-web-001
+   ```
 
 ### Verification
 
-After full deployment, run the checks in **docs/SETUP.md §7**.
+After full deployment, run the checks in **docs/SETUP.md Section 7**.
 
 Success criteria:
 - All containers healthy
-- Chaincode committed with all 3 org approvals (`Bank1MSP: true, Bank2MSP: true, CentralBankMSP: true`)
-- Mint → Deposit → P2P transfer succeeds end-to-end
+- Chaincode committed with all org approvals
+- Mint -> Deposit -> P2P transfer succeeds end-to-end (`./bin/sworna test e2e`)
 
 ### Troubleshooting
 
-See **docs/SETUP.md §9** for a full table of failure modes and fixes.
-
-Most common issues:
-- **`reading from file .../owner1/fsc/.../cert.pem failed`** — copy sibling bank's public cert to the bank VM
-- **`policy not satisfied: 1 sub-policy satisfied, requires 2`** — onboard-bank.sh must collect co-sigs from existing banks
-- **`chaincode registration failed`** — CCAAS container package ID must exactly match `peer lifecycle chaincode queryinstalled` output
+See **docs/SETUP.md Section 9** for a full table of failure modes and fixes.
 
 \newpage
 
@@ -984,38 +1010,38 @@ This plan details the upgrade of Sworna from an initial demonstration prototype 
 ### 1. System Architecture: The Three Operating Subsystems
 
 ```
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   TIER 1: NATIONAL GOVERNANCE & CORE                            │
-│                                                                                                  │
-│   ┌───────────────────────────┐  ┌───────────────────────────┐  ┌─────────────────────────────┐  │
-│   │   CENTRAL BANK SOVEREIGN  │  │   REGULATORY AUDITOR(S)   │  │    VALIDATOR ORDERING NET   │  │
-│   │   • Monetary Policy Board │  │   • ZK Transaction Audit  │  │    • 4-Node SmartBFT Cluster│  │
-│   │   • M-of-N Mint Approval  │  │   • Selective Opening Dec │  │    • Crash & Byzantine Proof│  │
-│   │   • Token CA (Idemix PK)  │  │   • AML/CFT Real-Time Gate│  │    • Channel Block Publisher│  │
-│   └─────────────┬─────────────┘  └─────────────┬─────────────┘  └──────────────┬──────────────┘  │
-└─────────────────┼──────────────────────────────┼───────────────────────────────┼─────────────────┘
-                  │                              │                               │
-                  │   Secured Financial Interconnect (mTLS / IPsec VPN / Leased) │
-                  │                              │                               │
-┌─────────────────┼──────────────────────────────┼───────────────────────────────┼─────────────────┐
-│                 ▼                              ▼                               ▼                 │
-│   ┌──────────────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                          TIER 2: INSTITUTIONAL COMMERCIAL BANKS                          │   │
-│   │                                                                                          │   │
-│   │   • Commercial Bank 001            • Commercial Bank 002          • Commercial Bank N    │   │
-│   │     - Autonomous Fabric Peer         - Autonomous Fabric Peer       - Autonomous Peer    │   │
-│   │     - Local Fabric CA (Bank Keys)    - Local Fabric CA              - Local Fabric CA    │   │
-│   │     - Go FSC Owner Node              - Go FSC Owner Node            - Go FSC Owner Node  │   │
-│   │     - Core Banking / ISO 20022       - Core Banking / ISO 20022     - Core Banking Bus   │   │
-│   └────────────────────────────────────────────┬─────────────────────────────────────────────┘   │
-└────────────────────────────────────────────────┼─────────────────────────────────────────────────┘
-                                                 │
-                                                 ▼
-┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   TIER 3: RETAIL CUSTOMERS & MERCHANTS                           │
-│                                                                                                  │
-│   • Retail Wallets (Mobile / Web)  • Merchant QR Terminals  • Idemix Blind Pseudonyms (ZKP)      │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘
++--------------------------------------------------------------------------------------------------+
+|                                   TIER 1: NATIONAL GOVERNANCE & CORE                            |
+|                                                                                                  |
+|   +---------------------------+  +---------------------------+  +-----------------------------+  |
+|   |   CENTRAL BANK SOVEREIGN  |  |   REGULATORY AUDITOR(S)   |  |    VALIDATOR ORDERING NET   |  |
+|   |   * Monetary Policy Board |  |   * ZK Transaction Audit  |  |    * 4-Node SmartBFT Cluster|  |
+|   |   * M-of-N Mint Approval  |  |   * Selective Opening Dec |  |    * Crash & Byzantine Proof|  |
+|   |   * Token CA (Idemix PK)  |  |   * AML/CFT Real-Time Gate|  |    * Channel Block Publisher|  |
+|   +-------------+-------------+  +-------------+-------------+  +--------------+--------------+  |
++-----------------+------------------------------+-------------------------------+-----------------+
+                  |                              |                               |
+                  |   Secured Financial Interconnect (mTLS / IPsec VPN / Leased) |
+                  |                              |                               |
++-----------------+------------------------------+-------------------------------+-----------------+
+|                 v                              v                               v                 |
+|   +------------------------------------------------------------------------------------------+   |
+|   |                          TIER 2: INSTITUTIONAL COMMERCIAL BANKS                          |   |
+|   |                                                                                          |   |
+|   |   * Commercial Bank 001            * Commercial Bank 002          * Commercial Bank N    |   |
+|   |     - Autonomous Fabric Peer         - Autonomous Fabric Peer       - Autonomous Peer    |   |
+|   |     - Local Fabric CA (Bank Keys)    - Local Fabric CA              - Local Fabric CA    |   |
+|   |     - Go FSC Owner Node              - Go FSC Owner Node            - Go FSC Owner Node  |   |
+|   |     - Core Banking / ISO 20022       - Core Banking / ISO 20022     - Core Banking Bus   |   |
+|   +--------------------------------------------+---------------------------------------------+   |
++------------------------------------------------+-------------------------------------------------+
+                                                 |
+                                                 v
++--------------------------------------------------------------------------------------------------+
+|                                   TIER 3: RETAIL CUSTOMERS & MERCHANTS                           |
+|                                                                                                  |
+|   * Retail Wallets (Mobile / Web)  * Merchant QR Terminals  * Idemix Blind Pseudonyms (ZKP)      |
++--------------------------------------------------------------------------------------------------+
 ```
 
 #### 1.1 Commercial Bank System (Operational Layer)
@@ -1041,14 +1067,14 @@ In production, **commercial banks cannot automatically join the network**. The p
 
 ```
 STAGE 1: APPLICATION            STAGE 2: VERIFICATION           STAGE 3: CB ACCEPTANCE           STAGE 4: NETWORK ADMISSION
-┌─────────────────────────┐     ┌────────────────────────┐     ┌────────────────────────┐     ┌─────────────────────────┐
-│ Commercial Bank (Applicant)    │ Central Bank Regulators│     │ CB Board / Governors   │     │ Smart Contract / Channel│
-│                         │     │                        │     │                        │     │                         │
-│ • Runs local Fabric CA  │     │ • Banking License Check│     │ • Dual-Control Approval│     │ • CB signs Channel Delta│
-│ • Generates keys in HSM │────►│ • AML/CFT Audit        │────►│   (Four-Eyes Principle)│────►│ • Org added to Channel  │
-│ • Submits CSR + Org MSP │     │ • Tech Security Audit  │     │ • Governor A Approves  │     │ • Bank connects peer    │
-│   (Signed Admission Req)│     │ • Risk & Reserve Rating│     │ • Governor B Approves  │     │ • Status: LICENSED      │
-└─────────────────────────┘     └────────────────────────┘     └────────────────────────┘     └─────────────────────────┘
++-------------------------+     +------------------------+     +------------------------+     +-------------------------+
+| Commercial Bank (Applicant)    | Central Bank Regulators|     | CB Board / Governors   |     | Smart Contract / Channel|
+|                         |     |                        |     |                        |     |                         |
+| * Runs local Fabric CA  |     | * Banking License Check|     | * Dual-Control Approval|     | * CB signs Channel Delta|
+| * Generates keys in HSM |---->| * AML/CFT Audit        |---->|   (Four-Eyes Principle)|---->| * Org added to Channel  |
+| * Submits CSR + Org MSP |     | * Tech Security Audit  |     | * Governor A Approves  |     | * Bank connects peer    |
+|   (Signed Admission Req)|     | * Risk & Reserve Rating|     | * Governor B Approves  |     | * Status: LICENSED      |
++-------------------------+     +------------------------+     +------------------------+     +-------------------------+
 ```
 
 #### Stage 1: Autonomous Application
@@ -1118,7 +1144,7 @@ No single operator can approve a bank:
 To make installation straightforward and eliminate lab multi-machine friction:
 * **Unified Docker Compose Stack (`compose-sandbox-5banks.yaml`):**
   * Central Bank: Orderer, CB Peer, Token CA, Issuer, Auditor, Backend, Portal (`:8000`, `:5173`).
-  * Commercial Banks: 5 distinct banks (`Bank001` through `Bank005`), each with an isolated peer, CA, owner engine, and bank portal (`:8001`–`:8005`).
+  * Commercial Banks: 5 distinct banks (`Bank001` through `Bank005`), each with an isolated peer, CA, owner engine, and bank portal (`:8001`--`:8005`).
   * Container bridge networking with pre-resolved internal DNS.
   * **One-command bootstrap (`./sandbox-up.sh`):** Zero manual IP configuration, zero SSH keys, zero Tailscale requirements.
 
@@ -1157,12 +1183,12 @@ runbook is **docs/SETUP.md**; read it before doing anything.
 | **Commercial Bank (VM)** | `./bin/sworna bank init --code 00k --cb-host <IP>` | `BANK_CODE=00k ./scripts/bank-network.sh identity` | Generates local MSP keys; exports `bank{k}-org.json` for CB approval |
 | **Bank Start (VM)** | `./bin/sworna bank start --code 00k --cb-host <IP>` | `BANK_CODE=00k ./scripts/bank-network.sh up\|join` | Joins settlement channel, starts FSC owner engine |
 | Commit chaincode only | `./scripts/commit-chaincode.sh` | - | CB host; normally already done by add-bank.sh |
-| Export bundles | `./scripts/export-join-bundles.sh` | - | CB host → `dist-bank-bundles/bank<CODE>.tar.gz` |
+| Export bundles | `./scripts/export-join-bundles.sh` | - | CB host -> `dist-bank-bundles/bank<CODE>.tar.gz` |
 | Teardown | `./bin/sworna cb down` | `./network/network.sh down` | Teardown CB containers and channel |
 
 Host IPs of onboarded banks live in `network/bank-hosts.env` (written by
 add-bank.sh); all deploy scripts source it as a fallback, so
-`SWORNA_OWNERS` / `SWORNA_OWNER_<NAME>_HOST` env vars are optional now —
+`SWORNA_OWNERS` / `SWORNA_OWNER_<NAME>_HOST` env vars are optional now ---
 explicit env still wins.
 
 ### Rules
@@ -1172,13 +1198,13 @@ explicit env still wins.
   a re-run; fear an unexplained failure.
 - **Fresh clones have no identities.** `token-services/keys/` and
   `network/organizations/` are gitignored. The CB deploy enrolls the CB's own
-  identities automatically — never start the engine before
+  identities automatically --- never start the engine before
   `token-services/keys/issuer/fsc` exists.
 - **Banks self-provision their Fabric org** (peer/admin keys never leave their
-  VM). The CB mints their **token wallets** (token CA is the idemix issuer —
+  VM). The CB mints their **token wallets** (token CA is the idemix issuer ---
   inherent to the token-SDK trust model).
-- **Deploy order matters:** CB → bank `identity` (exports org JSON) →
-  `onboard-bank.sh` → bank `join` → `commit-chaincode.sh`.
+- **Deploy order matters:** CB -> bank `identity` (exports org JSON) ->
+  `onboard-bank.sh` -> bank `join` -> `commit-chaincode.sh`.
 - **Don't restart on `communication service not ready`.** FSC nodes take ~20 s
   to join the auditor bootstrap. Wait and retry the request.
 - **Paths are derived.** `backend/app/paths.py` computes repo paths; owner REST
@@ -1187,21 +1213,21 @@ explicit env still wins.
   unless overriding deliberately.
 - **Docker Compose v2 only.** Use `docker compose`, never `docker-compose`.
 - **Cross-host DNS** is generated `extra_hosts` + `/etc/hosts` (bank host:
-  `orderer.sworna.example.com` → CB IP; CB host: `owner{k}.sworna.example.com`
-  → bank IP). A blank `/etc/hosts` breaks everything — verify `localhost`.
+  `orderer.sworna.example.com` -> CB IP; CB host: `owner{k}.sworna.example.com`
+  -> bank IP). A blank `/etc/hosts` breaks everything --- verify `localhost`.
 
 ### Verification
 
-Success = the checks in **docs/SETUP.md** §7 pass. Read
+Success = the checks in **docs/SETUP.md** Section 7 pass. Read
 `/tmp/sworna-backend.log` and `/tmp/sworna-web.log` plus `docker logs` on
 failure. The deployment is always **distributed** (CB + bank VMs); cross-VM
-networking is implemented but not yet validated live — run
+networking is implemented but not yet validated live --- run
 **docs/token-network/09-distributed-deployment.md**
-§6 before the demo day.
+Section 6 before the demo day.
 
-### Known failure modes → fixes
+### Known failure modes -> fixes
 
-See **docs/SETUP.md** §9 (troubleshooting table): missing keys,
+See **docs/SETUP.md** Section 9 (troubleshooting table): missing keys,
 missing join bundle, `SWORNA_CB_HOST` unset, "not onboarded", blank `/etc/hosts`,
 OOM during build, "no free wallets", "account not found".
 
@@ -1227,7 +1253,7 @@ Why does a country want one?
 - The central bank keeps control of the national currency in a world of private digital money (stablecoins, etc.).
 - Programmable and traceable money (subject to privacy safeguards).
 
-### 2. What we are building — "Sworna"
+### 2. What we are building --- "Sworna"
 
 **Sworna** is a prototype of a full CBDC banking system for the **Nepali rupee** concept, built on **Hyperledger Fabric** (an enterprise blockchain platform used by real central-bank pilots).
 
@@ -1235,44 +1261,44 @@ In plain terms: we are building a small but complete **digital money system** wh
 
 - the **central bank** creates and destroys money,
 - **commercial banks** hold money and serve customers,
-- **customers** use a **digital wallet** to pay each other — instantly, including between different banks,
+- **customers** use a **digital wallet** to pay each other --- instantly, including between different banks,
 - the **central bank can see the whole system** for supervision, while banks and customers keep their financial details private.
 
-This mirrors how cash and banking work today — just fully digital and running on a shared, tamper-proof ledger.
+This mirrors how cash and banking work today --- just fully digital and running on a shared, tamper-proof ledger.
 
 ### 3. Why Hyperledger Fabric?
 
 | Requirement | Why Fabric fits |
 |---|---|
-| Permissioned — only trusted institutions participate | Yes, Fabric is built for closed, regulated networks |
-| Banks + central bank each run their own node | Yes — multi-organization design |
-| Privacy between banks | Yes — private data and Zero-Knowledge Proofs |
+| Permissioned --- only trusted institutions participate | Yes, Fabric is built for closed, regulated networks |
+| Banks + central bank each run their own node | Yes --- multi-organization design |
+| Privacy between banks | Yes --- private data and Zero-Knowledge Proofs |
 | Real-world proof | Used by a real central-bank pilot (Philippines "Project Agila") |
 | Enterprise support | Backed by the Linux Foundation |
 
-We also chose **privacy by default**: transaction amounts and parties are hidden on the ledger (using Zero-Knowledge Proofs) but can be seen by the central bank for oversight — a balance that real CBDCs need.
+We also chose **privacy by default**: transaction amounts and parties are hidden on the ledger (using Zero-Knowledge Proofs) but can be seen by the central bank for oversight --- a balance that real CBDCs need.
 
-### 4. How the money works — two tiers
+### 4. How the money works --- two tiers
 
 ```
                     TIER 1  (wholesale / interbank)
-   ┌───────────────────────────────────────────────────┐
-   │               CENTRAL BANK                        │
-   │   creates (issues) money ──►  destroys (redeems)  │
-   └──────────────┬──────────────────────┬─────────────┘
-                  │ issues SWR            │ redemptions
-                  ▼                        ▲
-        ┌─────────┴──────┐      ┌─────────┴──────┐
-        │  COMMERCIAL    │      │  COMMERCIAL    │
-        │  BANK 1        │◄────►│  BANK 2 …  N   │  ← banks pay each other (settlement)
-        └─────────┬──────┘      └─────────┬──────┘
-                  │                       │
+   +---------------------------------------------------+
+   |               CENTRAL BANK                        |
+   |   creates (issues) money -->  destroys (redeems)  |
+   +--------------+----------------------+-------------+
+                  | issues SWR            | redemptions
+                  v                        ^
+        +---------+------+      +---------+------+
+        |  COMMERCIAL    |      |  COMMERCIAL    |
+        |  BANK 1        |<---->|  BANK 2 ...  N   |  <- banks pay each other (settlement)
+        +---------+------+      +---------+------+
+                  |                       |
                     TIER 2  (retail / customers)
-                  │                       │
-         ┌─────────▼──────┐      ┌─────────▼──────┐
-         │  customers     │      │  customers     │  ← customers pay each other
-         │  (wallets)     │      │  (wallets)     │
-         └────────────────┘      └────────────────┘
+                  |                       |
+         +---------v------+      +---------v------+
+         |  customers     |      |  customers     |  <- customers pay each other
+         |  (wallets)     |      |  (wallets)     |
+         +----------------+      +----------------+
 ```
 
 - **Tier 1:** the central bank issues SWR to banks and redeems it back. Banks settle with each other.
@@ -1281,35 +1307,35 @@ We also chose **privacy by default**: transaction amounts and parties are hidden
 ### 5. The overall architecture
 
 ```
-            ┌─────────────────────────────────────────────┐
-            │           CENTRAL BANK                      │
-            │   Issuer service  ·  Auditor service        │
-            │   Admin console (web)                       │
-            └───────┬──────────────────────────────┬──────┘
-                    │                              │
-        ┌───────────▼─────────────┐                │
-        │   Banking backend       │                │
-        │   (accounts, customers, │                │
-        │   admin, reports)       │                │
-        └───────────┬─────────────┘                │
-                    │                              │
-   ┌────────────────┼──────────────────────────────┼──────────┐
-   │                │                              │          │
-   │    ┌───────────▼─────────┐      ┌─────────────▼────────┐ │
-   │    │  Bank 1 service     │      │  Bank 2 … N services │ │
-   │    │  (customer wallets) │      │  (customer wallets)  │ │
-   │    └───────────┬─────────┘      └─────────────┬────────┘ │
-   │                └──────────┬───────────────────┘         │
-   │                     banks talk privately                │
-   └────────────────────────────┼────────────────────────────┘
-                                │
-   ┌────────────────────────────┼────────────────────────────┐
-   │    HYPERLEDGER FABRIC  —  shared, tamper-proof ledger   │
-   │    Orderer (agreement) · Peers (one per org)            │
-   │    Token chaincode verifies every transaction           │
-   └─────────────────────────────────────────────────────────┘
+            +---------------------------------------------+
+            |           CENTRAL BANK                      |
+            |   Issuer service  *  Auditor service        |
+            |   Admin console (web)                       |
+            +-------+------------------------------+------+
+                    |                              |
+        +-----------v-------------+                |
+        |   Banking backend       |                |
+        |   (accounts, customers, |                |
+        |   admin, reports)       |                |
+        +-----------+-------------+                |
+                    |                              |
+   +----------------+------------------------------+----------+
+   |                |                              |          |
+   |    +-----------v---------+      +-------------v--------+ |
+   |    |  Bank 1 service     |      |  Bank 2 ... N services | |
+   |    |  (customer wallets) |      |  (customer wallets)  | |
+   |    +-----------+---------+      +-------------+--------+ |
+   |                +----------+-------------------+         |
+   |                     banks talk privately                |
+   +----------------------------+----------------------------+
+                                |
+   +----------------------------+----------------------------+
+   |    HYPERLEDGER FABRIC  ---  shared, tamper-proof ledger   |
+   |    Orderer (agreement) * Peers (one per org)            |
+   |    Token chaincode verifies every transaction           |
+   +---------------------------------------------------------+
 
-   Plus: React wallet app (customers) · CB/bank admin consoles
+   Plus: React wallet app (customers) * CB/bank admin consoles
 ```
 
 The idea: banks negotiate payments privately between themselves, then record the **proof** of the payment on the shared ledger where it cannot be changed and can be audited.
@@ -1322,48 +1348,48 @@ The idea: banks negotiate payments privately between themselves, then record the
 | **Commercial bank k** | Owner node (wallets) + own network node | Holds money for its customers; processes their payments |
 | **Customers** | Wallet users | Send and receive money through an app |
 
-### 7. The full banking system — what we are ultimately building
+### 7. The full banking system --- what we are ultimately building
 
 The prototype grows into a **full banking system**. Six big areas:
 
-1. **Money core** — issue, transfer, redeem (the heart of the system)
-2. **Central bank** — issuance, supervision, reports, monetary-policy tools (interest, limits)
-3. **Commercial banks** — customer accounts, interbank settlement, reconciliation
-4. **Retail / customers** — wallet app, payments (incl. QR), statements
-5. **Compliance & risk** — KYC, anti-money-laundering, sanctions, freezing funds
-6. **Infrastructure** — security, monitoring, backups, performance testing
+1. **Money core** --- issue, transfer, redeem (the heart of the system)
+2. **Central bank** --- issuance, supervision, reports, monetary-policy tools (interest, limits)
+3. **Commercial banks** --- customer accounts, interbank settlement, reconciliation
+4. **Retail / customers** --- wallet app, payments (incl. QR), statements
+5. **Compliance & risk** --- KYC, anti-money-laundering, sanctions, freezing funds
+6. **Infrastructure** --- security, monitoring, backups, performance testing
 
-Each area is built in stages — the first stage focuses on the money core + basic apps; the rest follow in later phases.
+Each area is built in stages --- the first stage focuses on the money core + basic apps; the rest follow in later phases.
 
-### 8. The roadmap — phases
+### 8. The roadmap --- phases
 
 ```
 NOW                      WEEK 1-2              MONTHS 1-3              CONTINUOUS
-──────────────────────────────────────────────────────────────────────────────────
-Phase 1          │   Phase 2-3         │   Phase 4               │   Phase 5-6
-────────         │   ─────────         │   ─────────             │   ─────────
-Documentation    │   Working demo      │   Full banking system   │   Performance,
-& planning       │   (prototype)       │   + BFT consensus       │   security,
-[DONE]           │   [DONE — live]     │   + compliance engine   │   and beyond
-                 │   (we are here)     │                         │
+----------------------------------------------------------------------------------
+Phase 1          |   Phase 2-3         |   Phase 4               |   Phase 5-6
+--------         |   ---------         |   ---------             |   ---------
+Documentation    |   Working demo      |   Full banking system   |   Performance,
+& planning       |   (prototype)       |   + BFT consensus       |   security,
+[DONE]           |   [DONE --- live]     |   + compliance engine   |   and beyond
+                 |   (we are here)     |                         |
 ```
 
 | Phase | Name | What happens | Who cares |
 |---|---|---|---|
 | **1** | Documentation & planning | The full plan, architecture, and decisions written down | Everyone |
 | **2** | Foundation | Prove the tech stack works on our laptops | Engineers |
-| **3** | Prototype | Central bank + commercial banks (each on its own VM), wallets, admin console | Everyone — demo day |
-| **4** | Comprehensive system (1–3 months) | Full banking features, stronger consensus, compliance, more machines | Everyone |
+| **3** | Prototype | Central bank + commercial banks (each on its own VM), wallets, admin console | Everyone --- demo day |
+| **4** | Comprehensive system (1--3 months) | Full banking features, stronger consensus, compliance, more machines | Everyone |
 | **5** | Performance & security | Benchmarks, tuning, hardening | Engineers |
 | **6** | Future vision | Offline payments, cross-border, production readiness | Leadership |
 
 ### 9. How a bank joins the network
 
-Onboarding a new commercial bank is a live operation — the network keeps running:
+Onboarding a new commercial bank is a live operation --- the network keeps running:
 
 1. The **central bank** registers the bank and mints its wallet keys.
 2. The **bank** stands up its own node on its own machine and generates its own identity.
-3. The **central bank** admits the bank's org to the shared ledger — no downtime.
+3. The **central bank** admits the bank's org to the shared ledger --- no downtime.
 4. The **bank** connects, and its customers can immediately hold and pay with SWR.
 
 ### 10. Tech at a glance
@@ -1380,13 +1406,13 @@ Onboarding a new commercial bank is a live operation — the network keeps runni
 
 The detailed, technical documentation lives in the same `docs/` folder:
 
-- `PHASES.md` — the step-by-step roadmap with exit criteria
-- `ARCHITECTURE.md` — the technical design
-- `FULL-BANKING-SYSTEM.md` — the complete subsystem list
-- `API.md` — the application interfaces
-- `ADRs/` — the record of every key decision (and why)
+- `PHASES.md` --- the step-by-step roadmap with exit criteria
+- `ARCHITECTURE.md` --- the technical design
+- `FULL-BANKING-SYSTEM.md` --- the complete subsystem list
+- `API.md` --- the application interfaces
+- `ADRs/` --- the record of every key decision (and why)
 
-**Questions?** This overview is intentionally non-technical — ask a member of the build team and they can point you to the right level of detail.
+**Questions?** This overview is intentionally non-technical --- ask a member of the build team and they can point you to the right level of detail.
 
 \newpage
 
@@ -1395,8 +1421,10 @@ The detailed, technical documentation lives in the same `docs/` folder:
 > *Source: `docs/SETUP.md`*
 
 > **Two-Tier CBDC on Hyperledger Fabric + Token-SDK**  
-> Central Bank ↔ Commercial Banks ↔ Retail Customers  
+> Central Bank <-> Commercial Banks <-> Retail Customers  
 > All token transfers are zero-knowledge (Idemix/ZKP), settled on the `settlement` channel.
+>
+> [Reference] **Deploying in a university lab or for Nepal Rastra Bank demo?** See the **Lab & Bare-Metal Proxmox 10-Bank Cluster Guide** for Tailscale mesh networking, Proxmox KVM sizing, and the 5-Act live demo script.
 
 ---
 
@@ -1418,66 +1446,66 @@ The detailed, technical documentation lives in the same `docs/` folder:
 #### 1. Architecture Overview
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│                       CENTRAL BANK VM                            │
-│  ┌─────────────┐  ┌─────────────┐  ┌──────────────────────────┐ │
-│  │   Orderer   │  │  CB Peer    │  │  Token Engine            │ │
-│  │  :7050      │  │  :7051      │  │  Issuer FSC  :9100/9101  │ │
-│  └─────────────┘  └─────────────┘  │  Auditor FSC :9000/9001  │ │
-│  ┌─────────────────────────────┐   └──────────────────────────┘ │
-│  │  Token CA   :27054          │   ┌──────────────────────────┐ │
-│  │  Fabric CA  :7054           │   │  Backend API  :8100      │ │
-│  └─────────────────────────────┘   │  CB Portal    :5273      │ │
-│                                    └──────────────────────────┘ │
-└──────────────────────────────────────────────────────────────────┘
-           ↕ Tailscale mesh (encrypted, private) / LAN
-┌────────────────────────────────────────────────────────┐
-│               BANK A VM  (Bank1MSP)                    │
-│  ┌──────────────┐  ┌──────────────────────────────┐   │
-│  │  Peer (B1)   │  │  Owner FSC (owner1)          │   │
-│  │  :9051       │  │  REST  :9200  P2P :9201      │   │
-│  └──────────────┘  └──────────────────────────────┘   │
-│  ┌──────────────┐  ┌──────────────────────────────┐   │
-│  │  Bank CA     │  │  Bank Web Portal             │   │
-│  │  :20055      │  │  :5173 (Docker container)    │   │
-│  └──────────────┘  └──────────────────────────────┘   │
-└────────────────────────────────────────────────────────┘
-           ↕ Same Tailscale mesh / LAN
-┌────────────────────────────────────────────────────────┐
-│               BANK B VM  (Bank2MSP)                    │
-│  ┌──────────────┐  ┌──────────────────────────────┐   │
-│  │  Peer (B2)   │  │  Owner FSC (owner2)          │   │
-│  │  :11051      │  │  REST  :9300  P2P :9301      │   │
-│  └──────────────┘  └──────────────────────────────┘   │
-│  ┌──────────────┐  ┌──────────────────────────────┐   │
-│  │  Bank CA     │  │  Bank Web Portal             │   │
-│  │  :20056      │  │  :5173 (Docker container)    │   │
-│  └──────────────┘  └──────────────────────────────┘   │
-└────────────────────────────────────────────────────────┘
++------------------------------------------------------------------+
+|                       CENTRAL BANK VM                            |
+|  +-------------+  +-------------+  +--------------------------+ |
+|  |   Orderer   |  |  CB Peer    |  |  Token Engine            | |
+|  |  :7050      |  |  :7051      |  |  Issuer FSC  :9100/9101  | |
+|  +-------------+  +-------------+  |  Auditor FSC :9000/9001  | |
+|  +-----------------------------+   +--------------------------+ |
+|  |  Token CA   :27054          |   +--------------------------+ |
+|  |  Fabric CA  :7054           |   |  Backend API  :8100      | |
+|  +-----------------------------+   |  CB Portal    :5273      | |
+|                                    +--------------------------+ |
++------------------------------------------------------------------+
+           | Tailscale mesh (encrypted, private) / LAN
++--------------------------------------------------------+
+|               BANK A VM  (Bank1MSP)                    |
+|  +--------------+  +------------------------------+   |
+|  |  Peer (B1)   |  |  Owner FSC (owner1)          |   |
+|  |  :9051       |  |  REST  :9200  P2P :9201      |   |
+|  +--------------+  +------------------------------+   |
+|  +--------------+  +------------------------------+   |
+|  |  Bank CA     |  |  Bank Web Portal             |   |
+|  |  :20055      |  |  :5173 (Docker container)    |   |
+|  +--------------+  +------------------------------+   |
++--------------------------------------------------------+
+           | Same Tailscale mesh / LAN
++--------------------------------------------------------+
+|               BANK B VM  (Bank2MSP)                    |
+|  +--------------+  +------------------------------+   |
+|  |  Peer (B2)   |  |  Owner FSC (owner2)          |   |
+|  |  :11051      |  |  REST  :9300  P2P :9301      |   |
+|  +--------------+  +------------------------------+   |
+|  +--------------+  +------------------------------+   |
+|  |  Bank CA     |  |  Bank Web Portal             |   |
+|  |  :20056      |  |  :5173 (Docker container)    |   |
+|  +--------------+  +------------------------------+   |
++--------------------------------------------------------+
 ```
 
 #### Design Principles
 
-- **CB manages banks only** — mints/burns wholesale SWR into commercial bank master reserve vaults (`RESERVE-{k}` / `pool_00k_w1`); never touches retail citizen accounts directly.
-- **Banks manage customers** — maintain retail customer accounts (`pool_00k_w2..wN`), disburse from reserve vault (`deposit`), withdraw (`redeem`), and facilitate P2P transfers.
-- **Zero-knowledge transfers** — Idemix (Token-SDK) hides token amounts/owners; auditor validates ZK proofs without learning participant identities.
-- **UTXO change-splitting** — Token inputs are consumed in full; transfers generate both a recipient output and a self-directed change output sharing the same transaction ID.
+- **CB manages banks only** --- mints/burns wholesale SWR into commercial bank master reserve vaults (`RESERVE-{k}` / `pool_00k_w1`); never touches retail citizen accounts directly.
+- **Banks manage customers** --- maintain retail customer accounts (`pool_00k_w2..wN`), disburse from reserve vault (`deposit`), withdraw (`redeem`), and facilitate P2P transfers.
+- **Zero-knowledge transfers** --- Idemix (Token-SDK) hides token amounts/owners; auditor validates ZK proofs without learning participant identities.
+- **UTXO change-splitting** --- Token inputs are consumed in full; transfers generate both a recipient output and a self-directed change output sharing the same transaction ID.
 - **Every transfer** is endorsed by the relevant peers, ordered by the CB orderer, and committed to the distributed ledger.
 
 #### Token Lifecycle Flow
 
 ```
 Central Bank --[POST /api/v1/admin/mint]--> Bank Reserve Vault (RESERVE-00k / pool_00k_w1)
-                                                    │
+                                                    |
                                          [POST /api/v1/bank/deposit]
-                                                    │
-                                                    ▼
+                                                    |
+                                                    v
                                           Customer Wallet (Alice: pool_00k_w2)
-                                                    │
+                                                    |
                                    [POST /api/v1/payments/transfer]
                                  (Intra or Inter-bank ZKP Transfer)
-                                        │                      │
-                  [Recipient Output]    ▼                      ▼   [Change Output]
+                                        |                      |
+                  [Recipient Output]    v                      v   [Change Output]
            Counterparty Customer (Bob: pool_00j_w2)       Alice (pool_00k_w2)
 ```
 
@@ -1487,7 +1515,7 @@ Central Bank --[POST /api/v1/admin/mint]--> Bank Reserve Vault (RESERVE-00k / po
 
 **All VMs:**
 - Ubuntu 22.04+ LTS, 4+ GB RAM (8 GB for CB)
-- Docker Engine ≥ 26, Compose v2 (`docker compose` — never `docker-compose`)
+- Docker Engine >= 26, Compose v2 (`docker compose` --- never `docker-compose`)
 - Tailscale installed and connected to the mesh network
 - Git, Python 3.10+, Node.js 18+, `jq`
 
@@ -1503,9 +1531,9 @@ cd sworna-cbdc
 
 | Node | Default Host | Role |
 |------|-------------|------|
-| `centralcbdc` | `100.72.112.29` | Central Bank — orderer, peer, token engine, backend, portal |
-| `bank001` (Bank 001) | `100.x.y.z` or LAN | Commercial Bank A — peer, owner FSC, web portal |
-| `bank002` (Bank 002) | `100.x.y.z` or LAN | Commercial Bank B — peer, owner FSC, web portal |
+| `centralcbdc` | `100.72.112.29` | Central Bank --- orderer, peer, token engine, backend, portal |
+| `bank001` (Bank 001) | `100.x.y.z` or LAN | Commercial Bank A --- peer, owner FSC, web portal |
+| `bank002` (Bank 002) | `100.x.y.z` or LAN | Commercial Bank B --- peer, owner FSC, web portal |
 
 #### Computer Lab & Workshop Networking (Zero Configuration)
 
@@ -1676,12 +1704,12 @@ WantedBy=multi-user.target
 
 | Step | Operation | Result | Details |
 |------|-----------|--------|---------|
-| 1 | **Central Bank Wholesale Mint (B1)** | **CONFIRMED** | Minted 75,000 SWR to Bank 001 reserve vault (`txid: f70f94c2af…`) |
-| 2 | **Central Bank Wholesale Mint (B2)** | **CONFIRMED** | Minted 50,000 SWR to Bank 002 reserve vault (`txid: 4a2189cd01…`) |
+| 1 | **Central Bank Wholesale Mint (B1)** | **CONFIRMED** | Minted 75,000 SWR to Bank 001 reserve vault (`txid: f70f94c2af...`) |
+| 2 | **Central Bank Wholesale Mint (B2)** | **CONFIRMED** | Minted 50,000 SWR to Bank 002 reserve vault (`txid: 4a2189cd01...`) |
 | 3 | **Customer Onboarding & Cash-In** | **CONFIRMED** | Alice (`SWR-001-00000001`) cashed in 75,000 SWR; Bob (`SWR-002-00000001`) cashed in 50,000 SWR |
-| 4 | **Interbank ZKP Settlement (Alice → Bob)** | **CONFIRMED** | Alice paid Bob 1,500 SWR (`txid: 92d366b647…`). Change output of 8,500 SWR returned to Alice. Auditor verified ZKP proofs. |
-| 5 | **Reverse Interbank Transfer (Bob → Alice)** | **CONFIRMED** | Bob refunded Alice 500 SWR (`txid: 97cc3e040d…`). Alice balance: 74,000 SWR; Bob balance: 51,000 SWR |
-| 6 | **Customer Token Redemption / Burn (Bob)** | **CONFIRMED** | Bob redeemed 5,000 SWR back to CB (`txid: 9c9321045b…`). Bob balance: 46,000 SWR. Verified by Auditor node. |
+| 4 | **Interbank ZKP Settlement (Alice -> Bob)** | **CONFIRMED** | Alice paid Bob 1,500 SWR (`txid: 92d366b647...`). Change output of 8,500 SWR returned to Alice. Auditor verified ZKP proofs. |
+| 5 | **Reverse Interbank Transfer (Bob -> Alice)** | **CONFIRMED** | Bob refunded Alice 500 SWR (`txid: 97cc3e040d...`). Alice balance: 74,000 SWR; Bob balance: 51,000 SWR |
+| 6 | **Customer Token Redemption / Burn (Bob)** | **CONFIRMED** | Bob redeemed 5,000 SWR back to CB (`txid: 9c9321045b...`). Bob balance: 46,000 SWR. Verified by Auditor node. |
 | 7 | **Ledger Supply Integrity** | **CONFIRMED** | Central Bank Circulation: exactly 120,000 SWR (125,000 minted - 5,000 burned). Unreachable wallets: `0`. |
 
 ---
@@ -1727,7 +1755,7 @@ WantedBy=multi-user.target
 |---------|------|----------|-------|
 | Fabric Orderer | 7050 | gRPC/TLS | Central Bank |
 | Fabric Peer CB | 7051 | gRPC/TLS | Central Bank |
-| Fabric Peers (Bank 1..5) | 9051, 11051, 13051, 15051, 17051 | gRPC/TLS | Commercial Banks 001–005 |
+| Fabric Peers (Bank 1..5) | 9051, 11051, 13051, 15051, 17051 | gRPC/TLS | Commercial Banks 001--005 |
 | Token CA (Idemix Issuer) | 27054 | HTTP | Central Bank |
 | Issuer FSC HTTP / P2P | 9100 / 9101 | HTTP / libp2p | Central Bank |
 | Auditor FSC HTTP / P2P | 9000 / 9001 | HTTP / libp2p | Central Bank |
@@ -1748,7 +1776,7 @@ WantedBy=multi-user.target
 
 > **Official Guide for Demonstrating the Two-Tier Distributed CBDC System**  
 > Hyperledger Fabric + Fabric Token-SDK (Zero-Knowledge Idemix Proofs)  
-> Central Bank ↔ Commercial Banks (Bank A & Bank B) ↔ Retail Customers
+> Central Bank <-> Commercial Banks (Bank A & Bank B) <-> Retail Customers
 
 ---
 
@@ -1767,15 +1795,16 @@ WantedBy=multi-user.target
 
 ### 1. Access Links & Credentials
 
-All web portals are accessible directly via your web browser on **Port 8000** (or Port 5173).
+All web portals are accessible directly via web browser:
 
 #### Direct Browser Portals
 
 | Node | Browser URL | Default Role / View |
 |---|---|---|
-| **Central Bank** | **`http://100.72.112.29:8000`** *(or `:5173`)* | Central Bank Operator Console & Block Explorer |
-| **Commercial Bank A (Bank 001)** | **`http://100.111.120.73:8000`** | Bank A Staff Console & Retail Customer Portal |
-| **Commercial Bank B (Bank 002)** | **`http://100.71.149.60:8000`** | Bank B Staff Console & Retail Customer Portal |
+| **Central Bank Portal** | **`http://100.72.112.29:5273`** *(or `:5273` on localhost)* | Central Bank Operator Console & Block Explorer |
+| **Central Bank API** | **`http://100.72.112.29:8100/docs`** | Swagger Interactive REST API Reference |
+| **Commercial Bank 1 (Bank 001)** | **`http://100.71.149.60:5173`** | Bank 1 Staff Console & Retail Customer Portal |
+| **Commercial Bank 2 (Bank 002)** | **`http://100.111.120.73:5173`** | Bank 2 Staff Console & Retail Customer Portal |
 
 ---
 
@@ -1783,7 +1812,7 @@ All web portals are accessible directly via your web browser on **Port 8000** (o
 
 | Institution / Account | Username | Password | Role | Account Number | Initial Demo Balance |
 |---|---|---|---|---|---|
-| **Central Bank Admin** | `cbadmin` | `sworna-cb` | `cb_admin` | — | Total Supply: `25,000+ SWR` |
+| **Central Bank Admin** | `cbadmin` | `sworna-cb` | `cb_admin` | --- | Total Supply: `25,000+ SWR` |
 | **Bank A Staff** | `bankadmin` | `sworna-bank` | `bank_staff` | `RESERVE-001` | Bank A Vault |
 | **Bank A Customer (Alice)** | `alice` | `alice123` | `customer` | `SWR-001-00000001` | **`1,100.00 SWR`** |
 | **Bank A Customer (Bob)** | `bob` | `bob123` | `customer` | `SWR-001-00000002` | **`0.00 SWR`** |
@@ -1793,7 +1822,7 @@ All web portals are accessible directly via your web browser on **Port 8000** (o
 > Passwords are per-deployment values (customer passwords are chosen by bank
 > staff at onboarding; the CB admin bootstrap password is
 > `SWORNA_CB_ADMIN_PASSWORD`). The login screen intentionally shows no
-> credentials — this table is the single source for the demo.
+> credentials --- this table is the single source for the demo.
 
 ---
 
@@ -1808,8 +1837,8 @@ When logged in as `cbadmin`, the **"All banks on the network"** table displays t
 | **Owner node** | The **Fabric Smart Client (FSC)** node name (`owner1`, `owner2`) running inside the bank's VM. The owner node manages the bank's UTXOs and executes peer-to-peer transfers with counterparty banks. |
 | **Status** | `active` indicates the bank is healthy and permitted to transact. The CB can toggle this to `suspended` to freeze an institution during regulatory actions. |
 | **Joined** | Exact date when the commercial bank was admitted to the `settlement` channel. |
-| **Actions** | **Provision keys** (mint the bank's missing token-CA identities: its owner-node FSC identity + Idemix pool wallets — idempotent) and **Permissions** (`can_redeem`, interbank/redeem limits). The **Register bank** button adds a new consortium member to the registry before its VM deployment. |
-| **Status — suspended** | A suspended bank's payments, deposits, withdrawals and onboarding are refused at the API until reactivated. |
+| **Actions** | **Provision keys** (mint the bank's missing token-CA identities: its owner-node FSC identity + Idemix pool wallets --- idempotent) and **Permissions** (`can_redeem`, interbank/redeem limits). The **Register bank** button adds a new consortium member to the registry before its VM deployment. |
+| **Status --- suspended** | A suspended bank's payments, deposits, withdrawals and onboarding are refused at the API until reactivated. |
 
 #### Why Pre-Provisioned Token Pools Exist (The 10 Wallets)
 In Zero-Knowledge CBDC architectures using **Idemix**, generating a user wallet requires a cryptographic credential issued by the Central Bank Token CA. 
@@ -1824,14 +1853,14 @@ In Zero-Knowledge CBDC architectures using **Idemix**, generating a user wallet 
 Transactions in Sworna CBDC combine 4 layers of cryptographic signatures:
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        TRANSACTION LIFECYCLE                           │
-│                                                                        │
-│  1. Idemix Owner Proof    --> Spending Authorization (ZKP Privacy)     │
-│  2. Auditor Signature     --> Zero-Knowledge Conservation Proof        │
-│  3. Issuer Signature      --> Authorized Digital Currency Minting      │
-│  4. Fabric Endorsements   --> Consortium Multi-Org Ledger Finality     │
-└────────────────────────────────────────────────────────────────────────┘
++------------------------------------------------------------------------+
+|                        TRANSACTION LIFECYCLE                           |
+|                                                                        |
+|  1. Idemix Owner Proof    --> Spending Authorization (ZKP Privacy)     |
+|  2. Auditor Signature     --> Zero-Knowledge Conservation Proof        |
+|  3. Issuer Signature      --> Authorized Digital Currency Minting      |
+|  4. Fabric Endorsements   --> Consortium Multi-Org Ledger Finality     |
++------------------------------------------------------------------------+
 ```
 
 1. **Central Bank Issuer Signature**:
@@ -1894,7 +1923,7 @@ Follow this flow for an impressive and flawless demonstration:
 
 ---
 
-#### **Part 3: Zero-Knowledge Interbank Settlement (The Highlight — 3 mins)**
+#### **Part 3: Zero-Knowledge Interbank Settlement (The Highlight --- 3 mins)**
 1. Open a new window at **`http://100.111.120.73:8000`** (Bank A).
 2. Log in as customer **`alice`** (`alice123`).
    - Alice is on **Bank A** (`SWR-001-00000001`).
@@ -1912,19 +1941,19 @@ Follow this flow for an impressive and flawless demonstration:
 ---
 
 #### **Part 4: AML Compliance Console (2 mins)**
-1. Back in the CB console, open **Supervision → AML Compliance**.
+1. Back in the CB console, open **Supervision -> AML Compliance**.
 2. **Showcase:**
    - **Alert queue:** large-transaction / velocity / structuring hits raised by the rule engine, filterable by severity and status; **Review** or **Dismiss** one live.
-   - **Watchlist:** add a `sanction` entry, then (as bank staff) try onboarding that name → refused; a PEP name → account opens **flagged**.
+   - **Watchlist:** add a `sanction` entry, then (as bank staff) try onboarding that name -> refused; a PEP name -> account opens **flagged**.
    - **KYC tier table:** the live limits that gate every payment.
-   - Full details: `docs/AML-COMPLIANCE.md` (rules fire automatically as payments flow — no manual setup needed).
+   - Full details: `docs/AML-COMPLIANCE.md` (rules fire automatically as payments flow --- no manual setup needed).
 
 #### **Part 5: Privacy & Cryptography Page (1 min)**
-1. Open **Supervision → Privacy & Cryptography**.
+1. Open **Supervision -> Privacy & Cryptography**.
 2. **Showcase:**
-   - **Live public parameters** of the token chaincode (Pedersen generators, range-proof base 300^5, Idemix issuer key, auditor cert — all fingerprinted).
+   - **Live public parameters** of the token chaincode (Pedersen generators, range-proof base 300^5, Idemix issuer key, auditor cert --- all fingerprinted).
    - The three one-paragraph explainers: blind signatures, hidden amounts, auditor gate.
-   - Tie it back to §3 above: this page is the *proof*, the explainer is the *story*.
+   - Tie it back to Section 3 above: this page is the *proof*, the explainer is the *story*.
 
 ---
 
@@ -1942,7 +1971,7 @@ All flows below have been executed and cryptographically committed on the multi-
 
 ### 8. UI Map (2026 redesign)
 
-The UI was rebuilt around URL-based navigation (every tab is a real route —
+The UI was rebuilt around URL-based navigation (every tab is a real route ---
 deep-linkable and refresh-safe) with a monochrome shadcn design system.
 
 #### Central Bank console (`/cb`)
@@ -1975,8 +2004,8 @@ QR code, **Cash Out**, statement history with CSV export. Auto-refreshes every
 
 - Topbar shows a live UTC clock, network status badge, and a dark-mode toggle.
 - All money renders via one formatter (Nepali-style grouping, 2 decimals).
-- Demo credentials are no longer displayed on the login screen — keep
-  §1's table with you during the demo.
+- Demo credentials are no longer displayed on the login screen --- keep
+  Section 1's table with you during the demo.
 - Architecture/conventions: `docs/FRONTEND.md`.
 
 \newpage
@@ -2004,7 +2033,7 @@ Deeper as-built documentation lives in the topic deep dives:
 
 ### 1. Design Goals
 
-1. **Two-Tier Sovereign CBDC Model**: Central bank issues wholesale SWR tokens to regulated commercial banks; commercial banks distribute retail SWR to customers. Interbank wholesale settlement runs on the same ledger — mirroring the architecture validated by **Project Agila** [R18][R19] and global standards (Project Hamilton, mBridge).
+1. **Two-Tier Sovereign CBDC Model**: Central bank issues wholesale SWR tokens to regulated commercial banks; commercial banks distribute retail SWR to customers. Interbank wholesale settlement runs on the same ledger --- mirroring the architecture validated by **Project Agila** [R18][R19] and global standards (Project Hamilton, mBridge).
 2. **Three Distinct Sovereign Systems**: Formal architectural separation between:
    - **Commercial Banks** (autonomous peers, local CAs, Go FSC engines, customer accounts);
    - **Regulatory Auditors** (ZK proof inspection, mandatory co-signing for finality, selective de-anonymization);
@@ -2035,23 +2064,23 @@ Deeper as-built documentation lives in the topic deep dives:
 ### 3. The Three Operating Subsystems & Identities
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ 1. VALIDATOR / CONSENSUS SYSTEM (Consortium-Operated)                                  │
-│    • 4-Node SmartBFT Ordering Cluster (BFT Consensus, tolerates 1 Byzantine fault)     │
-│    • Operated by Central Bank (2 nodes), National Clearing House, Ministry of Finance  │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│ 2. REGULATORY AUDITOR SYSTEM (Supervision & Compliance)                                │
-│    • ZK Audit Gate (`token-services/auditor/service/audit.go`)                          │
-│    • Mandatory Co-Signature for Transaction Finality                                   │
-│    • Selective De-anonymization Opening (`token-services/auditor/service/history.go`)   │
-│    • Multi-Agency Quorum (Central Bank + FIU / Tax Authority)                          │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│ 3. COMMERCIAL BANK SYSTEM (Operational & Core Banking)                                 │
-│    • Autonomous Fabric Peer & Local Fabric CA per bank (Bank private keys stay in HSM) │
-│    • Go FSC Owner Node (`owner{k}`) managing customer UTXOs                            │
-│    • FastAPI Banking Backend with AML gates, limits, and watchlist screening           │
-│    • Core-Banking Adapter (ISO 20022 `pacs.008` / `camt.053`)                          │
-└────────────────────────────────────────────────────────────────────────────────────────┘
++----------------------------------------------------------------------------------------+
+| 1. VALIDATOR / CONSENSUS SYSTEM (Consortium-Operated)                                  |
+|    * 4-Node SmartBFT Ordering Cluster (BFT Consensus, tolerates 1 Byzantine fault)     |
+|    * Operated by Central Bank (2 nodes), National Clearing House, Ministry of Finance  |
++----------------------------------------------------------------------------------------+
+| 2. REGULATORY AUDITOR SYSTEM (Supervision & Compliance)                                |
+|    * ZK Audit Gate (`token-services/auditor/service/audit.go`)                          |
+|    * Mandatory Co-Signature for Transaction Finality                                   |
+|    * Selective De-anonymization Opening (`token-services/auditor/service/history.go`)   |
+|    * Multi-Agency Quorum (Central Bank + FIU / Tax Authority)                          |
++----------------------------------------------------------------------------------------+
+| 3. COMMERCIAL BANK SYSTEM (Operational & Core Banking)                                 |
+|    * Autonomous Fabric Peer & Local Fabric CA per bank (Bank private keys stay in HSM) |
+|    * Go FSC Owner Node (`owner{k}`) managing customer UTXOs                            |
+|    * FastAPI Banking Backend with AML gates, limits, and watchlist screening           |
+|    * Core-Banking Adapter (ISO 20022 `pacs.008` / `camt.053`)                          |
++----------------------------------------------------------------------------------------+
 ```
 
 | Subsystem | Organization | Fabric MSP | Node / Service | Cryptographic Role |
@@ -2060,18 +2089,18 @@ Deeper as-built documentation lives in the topic deep dives:
 | **Regulatory Auditor** | Central Bank / Regulatory Consortium | `AuditorMSP` | Auditor FSC (:9000/:9001) | ZK proof validation, mandatory co-signing, audit opening |
 | **Currency Issuer** | Central Bank | `CentralBankMSP` | Issuer FSC (:9100/:9101) | Wholesale minting and redemption |
 | **Commercial Bank `k`** | Commercial Bank `k` | `Bank{k}MSP` | Peer (:9051) + Owner FSC (:9200) | Peer validation, UTXO management, customer signing |
-| **Retail Customers** | Custodied on Bank `k` | — | Web/Mobile Wallet | Idemix blind credentials, one-time pseudonyms |
+| **Retail Customers** | Custodied on Bank `k` | --- | Web/Mobile Wallet | Idemix blind credentials, one-time pseudonyms |
 
 ---
 
 ### 4. Component Inventory
 
-#### 4.1 Layer 1 — Fabric Settlement & Consensus Network
+#### 4.1 Layer 1 --- Fabric Settlement & Consensus Network
 - **Ordering Cluster:** 4-node SmartBFT consensus cluster operating with Fabric v3.1 BFT capability [R1][R2].
 - **Peers:** Validating and committing peers for the Central Bank and each onboarded Commercial Bank (`peer0.bank{k}`). Peers maintain identical, immutable copies of the ledger.
 - **Token Chaincode (CCAAS):** Deployed as Chaincode-as-a-Service on the `settlement` channel; verifies zero-knowledge proofs, Pedersen commitments, and the auditor's co-signature.
 
-#### 4.2 Layer 2 — Token Services (Go FSC Engine)
+#### 4.2 Layer 2 --- Token Services (Go FSC Engine)
 - **Issuer Node:** Mints tokens into commercial bank reserve vaults; records wholesale issuance history.
 - **Auditor Node:** Validates transaction proofs, decrypts metadata for compliance checks, and provides the cryptographic co-signature required for block commit.
 - **Owner Nodes (one per bank):** Manage customer wallet credentials, negotiate recipient one-time pseudonyms over libp2p, assemble transactions with ZK proofs, and submit to the network.
@@ -2091,21 +2120,21 @@ In production, banks cannot be added via direct SSH pushes. The architecture enf
 
 ```
 [Commercial Bank]
-       │
-       ▼ (1) POST /api/v1/onboarding/apply (Public MSP JSON, Endpoints, Legal BIC)
+       |
+       v (1) POST /api/v1/onboarding/apply (Public MSP JSON, Endpoints, Legal BIC)
 [Central Bank Admission API]
-       │
-       ▼ (2) Regulatory Due Diligence + Automated Network Probe
+       |
+       v (2) Regulatory Due Diligence + Automated Network Probe
 [Verification Engine]
-       │
-       ▼ (3) Dual-Control Approval (Four-Eyes Principle: Monetary Officer + CISO)
+       |
+       v (3) Dual-Control Approval (Four-Eyes Principle: Monetary Officer + CISO)
 [Central Bank Board]
-       │
-       ▼ (4) Compute & Sign Channel Delta Config Block
+       |
+       v (4) Compute & Sign Channel Delta Config Block
 [SmartBFT Ordering Cluster]
-       │
-       ▼ (5) Webhook / Block Event Notification
-[Commercial Bank Peer] ──► Executes `peer channel join` independently
+       |
+       v (5) Webhook / Block Event Notification
+[Commercial Bank Peer] --> Executes `peer channel join` independently
 ```
 
 #### Emergency Circuit Breakers (Kill Switch):
@@ -2198,9 +2227,9 @@ The classic analogy: the signer signs the outside of a sealed envelope; the
 recipient later opens the envelope and the signature transfers to the document
 inside.
 
-Sworna uses the **Camenisch–Lysyanskaya (CL) signature scheme** as implemented
+Sworna uses the **Camenisch--Lysyanskaya (CL) signature scheme** as implemented
 by Idemix, over the BN254 pairing curve. A CL signature signs a vector of
-attributes `(m1, ..., mL)` — for a wallet credential these are the user's
+attributes `(m1, ..., mL)` --- for a wallet credential these are the user's
 secret key, and randomness chosen by the user.
 
 #### 2.1 Issuing a wallet credential (at provisioning)
@@ -2214,11 +2243,11 @@ This happens once, when a wallet is minted for a bank or customer:
    See `docs/token-network/04-chaincode-params.md`.
 2. **Blinding (wallet side).** The wallet generates a secret `sk_user` and a
    random blinding nonce, and constructs a *credential request* in which every
-   attribute is hidden: it sends commitments `C_i = g^{m_i} · h^{r_i}`
+   attribute is hidden: it sends commitments `C_i = g^{m_i} * h^{r_i}`
    instead of the values `m_i`. Because of the blinding nonce, the CA cannot
    derive `sk_user` from the request.
 3. **Signing (token CA side).** The CA signs the *committed* attributes with
-   its issuer secret key. This is the "signing the sealed envelope" step —
+   its issuer secret key. This is the "signing the sealed envelope" step ---
    the CA proves the wallet is registered without ever learning its secret.
    In Sworna this is done by `fabric-ca-client` with
    `--enrollment.type idemix --idemix.curve gurvy.Bn254`
@@ -2226,13 +2255,13 @@ This happens once, when a wallet is minted for a bank or customer:
    (`:27054`) because the trust model makes the token CA the Idemix issuer
    (see `docs/token-network/08-provisioning.md`).
 4. **Unblinding (wallet side).** The wallet strips the blinding nonce and now
-   holds a valid CL signature `(A, e, s)` over its attributes — a credential
+   holds a valid CL signature `(A, e, s)` over its attributes --- a credential
    only it possesses, which the CA never saw in the clear.
 
 The wallet stores the credential as its `SignerConfig`
 (`token-services/keys/<node>/wallet/<wid>/msp/user/SignerConfig`). The CB
 portal's *Privacy & Cryptography* page lists a SHA-256 fingerprint of each
-wallet's credential for inventory (`GET /admin/crypto/wallets`) — the key
+wallet's credential for inventory (`GET /admin/crypto/wallets`) --- the key
 material itself never leaves the bank's VM.
 
 #### 2.2 Spending with unlinkable pseudonyms (every transaction)
@@ -2242,11 +2271,11 @@ credential itself, every payment would be linkable. Instead, at each spend
 the Idemix wallet derives a **fresh one-time pseudonym (nym)** and proves, in
 zero knowledge:
 
-- "I own a valid CL signature issued by the known token CA" — without
+- "I own a valid CL signature issued by the known token CA" --- without
   revealing the signature `(A, e, s)`;
-- "the pseudonym is derived from that same credential" — without revealing
+- "the pseudonym is derived from that same credential" --- without revealing
   which one;
-- "I authorize this exact transaction" — the proof is bound to the
+- "I authorize this exact transaction" --- the proof is bound to the
   transaction hash.
 
 Because the nym is fresh per transaction, two payments from the same wallet
@@ -2264,31 +2293,31 @@ Amounts are protected by the `zkatdlog` driver of the Token SDK
 *outputs*, not plaintext values:
 
 ```
-C = g0^H(SWR) · g1^v · g2^r
+C = g0^H(SWR) * g1^v * g2^r
 ```
 
-- `v` — the value in minor units (hidden),
-- `r` — a random blinding factor (hidden),
-- `H(SWR)` — the token type hashed into the generator, so SWR commitments
+- `v` --- the value in minor units (hidden),
+- `r` --- a random blinding factor (hidden),
+- `H(SWR)` --- the token type hashed into the generator, so SWR commitments
   cannot be mixed with another currency's.
 
 **Verification without learning.** A transaction consumes input tokens and
-produces output tokens with change splitting (1000 SWR in → 100 to recipient
+produces output tokens with change splitting (1000 SWR in -> 100 to recipient
 + 900 change). The chaincode checks the homomorphic relation
-`∏ C_in = ∏ C_out`, which holds if and only if the sums match — no value is
+`PROD C_in = PROD C_out`, which holds if and only if the sums match --- no value is
 revealed. **Range proofs** (zero-knowledge, base 300, exponent 5 in the
-current parameters) additionally prove each hidden `v ≥ 0`, so nobody can
+current parameters) additionally prove each hidden `v >= 0`, so nobody can
 mint money by producing a negative output.
 
-The exact parameters — generators, range-proof base/exponent, issuer keys,
-auditor key — are baked into `token-services/tokenchaincode/zkatdlog_pp.json`
+The exact parameters --- generators, range-proof base/exponent, issuer keys,
+auditor key --- are baked into `token-services/tokenchaincode/zkatdlog_pp.json`
 at chaincode setup. The CB portal's *Privacy & Cryptography* page surfaces
 their live fingerprints via `GET /admin/crypto/params`.
 **Regenerating the parameters invalidates every token in circulation.**
 
 ### 4. The auditor gate: privacy with a pressure valve
 
-Every token transaction — issue, transfer, redeem — is constructed as a
+Every token transaction --- issue, transfer, redeem --- is constructed as a
 `ttx.Transaction` with `ttx.WithAuditor(auditor)`:
 
 1. The sender encrypts the *opening* of every commitment
@@ -2299,15 +2328,15 @@ Every token transaction — issue, transfer, redeem — is constructed as a
    `auditor.Validate(tx)` (cryptographic validity + proof checks), can
    decrypt the opening to see exactly who paid whom how much, and co-signs it
    (`ttx.NewAuditApproveView`).
-3. The chaincode requires the auditor's endorsement — **without it the
+3. The chaincode requires the auditor's endorsement --- **without it the
    transaction can never be committed**. This is the strongest control in the
    stack: even a compromised bank node cannot move funds outside the CB's
    sight.
 
-What the auditor *cannot* do is forge — it sees and approves, but the
+What the auditor *cannot* do is forge --- it sees and approves, but the
 issuer/owner signatures still gate minting and spending.
 
-### 5. What is hidden from whom — summary matrix
+### 5. What is hidden from whom --- summary matrix
 
 | Observer | Sees amounts | Sees parties | Can link two payments of same wallet |
 |---|---|---|---|
@@ -2318,20 +2347,20 @@ issuer/owner signatures still gate minting and spending.
 | CB backend registry | Off-chain mirrors + statements via auditor API | Yes (account numbers) | Yes |
 
 The retail customer's *off-chain* identity (account number, name, KYC) lives
-in the bank's registry only — it is never written to the ledger.
+in the bank's registry only --- it is never written to the ledger.
 
 ### 6. Verify it yourself
 
-1. **Params:** `GET /api/v1/admin/crypto/params` (CB login) — fingerprints of
+1. **Params:** `GET /api/v1/admin/crypto/params` (CB login) --- fingerprints of
    the live Pedersen generators, Idemix issuer PK and auditor cert; matches
    `token-services/tokenchaincode/zkatdlog_pp.json`.
 2. **Ledger is opaque:** decode a committed block with
    `peer channel fetch` + `configtxlator` (the CB portal does this for
-   `GET /admin/ledger`) and search the block JSON for the transferred amount —
+   `GET /admin/ledger`) and search the block JSON for the transferred amount ---
    you will find commitments and proofs, no plaintext `1000.00`.
 3. **Pseudonyms:** `GET /accounts/{n}/statements` (served through the auditor
    API) shows wallet ids in the `sender`/`recipient` fields that differ per
-   transaction — those are one-time nyms, translated to account numbers by the
+   transaction --- those are one-time nyms, translated to account numbers by the
    backend where a mapping exists.
 
 ### References
@@ -2354,16 +2383,16 @@ Sworna's anti-money-laundering controls live in **two layers**:
 1. **Cryptographic gate (on-chain, always on).** The central bank's auditor
    node co-signs every token transaction and can de-blind every amount and
    counterparty. No transaction can commit without it. This is described in
-   **BLIND-SIGNATURES-AND-PRIVACY.md** §4.
-2. **Rule engine (off-chain, in the banking backend).** Codified AML rules —
+   **BLIND-SIGNATURES-AND-PRIVACY.md** Section 4.
+2. **Rule engine (off-chain, in the banking backend).** Codified AML rules ---
    KYC-tiered limits, daily cumulative caps, velocity, structuring, watchlist
-   screening — enforced in `backend/app/aml.py` *before* a payment is proxied
+   screening --- enforced in `backend/app/aml.py` *before* a payment is proxied
    to the token services, with alerts raised *after* the ledger confirms it.
    This document is about layer 2 (ADR-0011).
 
 > **Why off-chain?** The token chaincode verifies cryptographic validity only;
 > it has no notion of customers, KYC or names (they live only in the bank
-> registries — that is what makes the privacy layer work). Real-world CBDC
+> registries --- that is what makes the privacy layer work). Real-world CBDC
 > designs therefore split compliance the same way: the ledger enforces
 > *who is allowed to transact at all* (auditor gate), the banking layer
 > enforces *how much and how often*, and the auditor provides the complete
@@ -2374,18 +2403,18 @@ Sworna's anti-money-laundering controls live in **two layers**:
 ### 1. Rule catalogue
 
 All thresholds are in minor units (1 SWR = 100 minor) and configurable via
-environment variables (see §5). Defaults:
+environment variables (see Section 5). Defaults:
 
 | Rule | Trigger | Effect |
 |---|---|---|
 | **Per-transaction cap** | amount > min(account's own `transfer_limit`, KYC-tier cap) | Payment refused (403) |
 | **Daily cumulative cap** | today's outgoing transfers + cash-outs + this payment > tier daily cap | Refused (403) |
 | **Daily count cap** | today's outgoing tx count + 1 > tier count cap | Refused (403) |
-| **Large transaction** | single outflow ≥ reportable threshold (default 1,000 SWR) | Alert (medium), payment proceeds |
+| **Large transaction** | single outflow >= reportable threshold (default 1,000 SWR) | Alert (medium), payment proceeds |
 | **Velocity** | > 10 outflows within a rolling 60 minutes | Alert (high) + account auto-flagged |
-| **Structuring** | ≥ 3 outflows in 24 h, each ≥ 80 % of the threshold, summing ≥ threshold | Alert (high) + account auto-flagged |
-| **Watchlist — sanctions** | recipient or new customer name matches a `sanction` entry | Payment/onboarding refused (403) + alert (high) |
-| **Watchlist — PEP / internal** | name matches a `pep` or `internal` entry | Alert (medium), payment proceeds |
+| **Structuring** | >= 3 outflows in 24 h, each >= 80 % of the threshold, summing >= threshold | Alert (high) + account auto-flagged |
+| **Watchlist --- sanctions** | recipient or new customer name matches a `sanction` entry | Payment/onboarding refused (403) + alert (high) |
+| **Watchlist --- PEP / internal** | name matches a `pep` or `internal` entry | Alert (medium), payment proceeds |
 
 "Outgoing flows" for the daily rules are `transfer` and `withdraw`
 (cash-out) transaction logs whose sender is the account, per UTC day.
@@ -2393,13 +2422,13 @@ environment variables (see §5). Defaults:
 #### Auto-flagging
 
 A `flagged` account **cannot send payments or cash out** until bank staff
-reset its status (`PATCH /accounts/{n}/status` → `active`). The CB sees the
+reset its status (`PATCH /accounts/{n}/status` -> `active`). The CB sees the
 flag in every alert, and the compliance console's *Flagged Accounts* KPI.
-Freezing (`frozen`) is stronger — staff-imposed, blocks everything.
+Freezing (`frozen`) is stronger --- staff-imposed, blocks everything.
 
 ### 2. KYC tiers
 
-Each account carries a `kyc_level` (0–3) set by the bank at onboarding. The
+Each account carries a `kyc_level` (0--3) set by the bank at onboarding. The
 tier sets the AML envelope; the account-level `transfer_limit` can only
 tighten it, never loosen it.
 
@@ -2408,7 +2437,7 @@ tighten it, never loosen it.
 | 0 | Unverified | 500 SWR | 1,000 SWR | 3 |
 | 1 | Basic | 1,000 SWR | 5,000 SWR | 20 |
 | 2 | Verified | 10,000 SWR | 50,000 SWR | 100 |
-| 3 | Enhanced | 1,000,000 SWR | 500,000 SWR ×1000 | 1,000 |
+| 3 | Enhanced | 1,000,000 SWR | 500,000 SWR x1000 | 1,000 |
 
 (The live table is served by `GET /admin/aml/summary` and rendered on the CB
 *AML Compliance* page.)
@@ -2423,11 +2452,11 @@ customer full names:
   onboarding outright and raises a high alert; a PEP/internal match opens the
   account in `flagged` state with a medium alert.
 - **On every transfer**: the recipient's registry name is screened. Sanctions
-  match → the payment is refused and a high alert is stored; PEP/internal →
+  match -> the payment is refused and a high alert is stored; PEP/internal ->
   medium alert, payment proceeds.
 
 Matching is deliberately simple (substring, normalized whitespace). It is a
-demonstration control, not a production sanctions scanner — see
+demonstration control, not a production sanctions scanner --- see
 **SECURITY-MODEL.md** for limitations.
 
 ### 4. Alerts lifecycle
@@ -2435,7 +2464,7 @@ demonstration control, not a production sanctions scanner — see
 1. Rules raise `AMLAlert` rows (`rule`, `severity`, `account`, `counterparty`,
    `txid`, `details`). Alerts for refused payments are committed even though
    the payment is rolled back.
-2. CB auditors work the queue at **CB portal → AML Compliance**:
+2. CB auditors work the queue at **CB portal -> AML Compliance**:
    filter by status/severity, **Review** (acknowledge) or **Dismiss** with a
    note; reviewer and timestamp are recorded.
 3. Alerts feed the KPI row (open, high-severity, flagged accounts) and can be
@@ -2449,9 +2478,9 @@ demonstration control, not a production sanctions scanner — see
 | `SWORNA_AML_VELOCITY_WINDOW` | 60 min | velocity window |
 | `SWORNA_AML_VELOCITY_MAX` | 10 | max outflows in window |
 | `SWORNA_AML_STRUCT_MIN_TXS` | 3 | minimum txs for structuring |
-| `SWORNA_AML_T{0..3}_PER_TX` | per table §2 | tier per-transaction cap |
-| `SWORNA_AML_T{0..3}_DAILY` | per table §2 | tier daily cumulative cap |
-| `SWORNA_AML_T{0..3}_COUNT` | per table §2 | tier daily count cap |
+| `SWORNA_AML_T{0..3}_PER_TX` | per table Section 2 | tier per-transaction cap |
+| `SWORNA_AML_T{0..3}_DAILY` | per table Section 2 | tier daily cumulative cap |
+| `SWORNA_AML_T{0..3}_COUNT` | per table Section 2 | tier daily count cap |
 
 ### 6. API surface (all under `/api/v1`, CB roles)
 
@@ -2467,17 +2496,17 @@ demonstration control, not a production sanctions scanner — see
 ### 7. Demo script (AML in 4 minutes)
 
 1. As CB admin, add a `sanction` watchlist entry for a name, e.g.
-   "Sanctioned Person" (AML Compliance → Add entry).
-2. As bank staff, try onboarding that name → refused with 403; try a PEP name
-   → account opens `flagged` (visible in the accounts table).
+   "Sanctioned Person" (AML Compliance -> Add entry).
+2. As bank staff, try onboarding that name -> refused with 403; try a PEP name
+   -> account opens `flagged` (visible in the accounts table).
 3. Move money: make several near-threshold transfers from one account within
-   minutes — the **structuring** rule fires, the account is auto-flagged, and
+   minutes --- the **structuring** rule fires, the account is auto-flagged, and
    open alerts appear on the compliance console.
 4. Review/dismiss the alerts; then (as bank staff) reset the account status
    back to `active` and show that payments flow again.
 
 Unit tests for every rule live in `backend/tests/test_aml.py`
-(`cd backend && .venv/bin/python -m pytest tests/test_aml.py -q`) — they run
+(`cd backend && .venv/bin/python -m pytest tests/test_aml.py -q`) --- they run
 without a ledger.
 
 \newpage
@@ -2492,9 +2521,9 @@ deliberately not allowed near the ledger (ADR-0005, ADR-0010): the backend
 only talks HTTP to the issuer / owner / auditor services, which do all crypto.
 
 ```
-React portals ──► FastAPI (:8000) ──► issuer/auditor (CB host :9100/:9000)
-                        │            └─► owner{k}.sworna.example.com (:9200+100(k−1))
-                        └─► SQLite (backend/sworna.db) — registry + AML + tx mirror
+React portals --> FastAPI (:8000) --> issuer/auditor (CB host :9100/:9000)
+                        |            +-> owner{k}.sworna.example.com (:9200+100(k-1))
+                        +-> SQLite (backend/sworna.db) --- registry + AML + tx mirror
 ```
 
 Interactive API docs: `http://localhost:8000/docs` (Swagger). Endpoint
@@ -2507,11 +2536,11 @@ catalog: **API.md**.
 | Module | Responsibility |
 |---|---|
 | `main.py` | FastAPI app, lifespan (create schema, seed `cbadmin`), CORS, routers, SPA static serving from `web/dist` |
-| `config.py` | `Settings` dataclass: issuer/auditor URLs, SQLite path, decimals — all overridable via `SWORNA_*` env vars |
+| `config.py` | `Settings` dataclass: issuer/auditor URLs, SQLite path, decimals --- all overridable via `SWORNA_*` env vars |
 | `paths.py` | Derives repo/bin/network/token-services paths; do not export `SWORNA_BIN` etc. unless overriding deliberately |
 | `models.py` | SQLAlchemy models: `Bank`, `Account`, `User`, `TransactionLog`, `WatchlistEntry`, `AMLAlert` |
 | `schemas.py` | Pydantic request/response models. Amounts are `Decimal` major units at the boundary |
-| `amounts.py` | `to_minor` / `to_swr` — every token-service call uses integer minor units (2 decimals) |
+| `amounts.py` | `to_minor` / `to_swr` --- every token-service call uses integer minor units (2 decimals) |
 | `accounts.py` | Account-number format `SWR-<bank>-<8 digits>` |
 | `security.py` | PBKDF2-HMAC-SHA256 (120k iters) password hashing; JWT HS256, 12 h TTL (`SWORNA_JWT_SECRET`, `SWORNA_JWT_TTL_HOURS`) |
 | `deps.py` | `get_current_user` (Bearer), `require_roles`, role predicates `is_cb_user` / `is_bank_user` |
@@ -2519,7 +2548,7 @@ catalog: **API.md**.
 | `seed.py` | Seeds only `cbadmin` (password `SWORNA_CB_ADMIN_PASSWORD`, default `sworna-cb`) |
 | `provisioning.py` | Token-CA client: owner FSC identities + idemix pool wallets |
 | `token_client.py` | Async HTTP client for issuer/owner/auditor REST (`TokenServiceError` on any failure) |
-| `owner_urls.py` | `owner{k}` → `http://owner{k}.sworna.example.com:{9200+100(k−1)}/api/v1`, overridable per node |
+| `owner_urls.py` | `owner{k}` -> `http://owner{k}.sworna.example.com:{9200+100(k-1)}/api/v1`, overridable per node |
 | `aml.py` | The AML rule engine (see **AML-COMPLIANCE.md**) |
 | `routers/auth.py` | `POST /auth/login`, `GET /auth/me` |
 | `routers/registry.py` | Banks, accounts, balances, statements, reserve deposit/withdraw |
@@ -2532,9 +2561,9 @@ Roles (in the JWT and `users.role`):
 
 - **CB roles**: `cb_admin` (everything), `cb_mint_officer` (mint/allocate/burn),
   `cb_auditor` (AML review, read-mostly).
-- **Bank roles**: `bank_staff`, `bank_admin` — scoped to their own `bank_code`.
+- **Bank roles**: `bank_staff`, `bank_admin` --- scoped to their own `bank_code`.
   CB roles pass the same dependencies as supervisors but are never scoped.
-- **`customer`** — confined to their own account.
+- **`customer`** --- confined to their own account.
 
 Scoping is centralized in `deps.is_bank_user(user)`; every registry/payment
 query filters by `Bank.code == user.bank_code` for bank users. Cross-bank
@@ -2544,17 +2573,17 @@ access returns 403 (covered by `backend/tests/test_banking.py::test_bank_scoping
 
 - **Mint** (`POST /admin/mint`, CB): issue SWR *into a bank's reserve wallet*
   `pool_{code}_w1` via the issuer node. Logged as `tx_type="issue"`.
-- **Cash-in** (`POST /bank/deposit`, bank staff): transfer reserve → customer
+- **Cash-in** (`POST /bank/deposit`, bank staff): transfer reserve -> customer
   wallet (owner node). `tx_type="deposit"`.
-- **Transfer** (`POST /payments/transfer`, customer/bank): wallet → wallet on
+- **Transfer** (`POST /payments/transfer`, customer/bank): wallet -> wallet on
   the owner nodes; cross-bank works because owner nodes resolve remote
   counterparties over libp2p. `tx_type="transfer"`.
-- **Cash-out** (`POST /bank/withdraw`): customer wallet → reserve. Note this
-  is *not* a redemption — tokens stay inside the bank. `tx_type="withdraw"`.
+- **Cash-out** (`POST /bank/withdraw`): customer wallet -> reserve. Note this
+  is *not* a redemption --- tokens stay inside the bank. `tx_type="withdraw"`.
 - **Redeem/burn**: `POST /payments/redeem` (bank-authorized retail redemption)
   and `POST /admin/burn` (wholesale) actually destroy tokens via `tx.Redeem`.
   `tx_type="redeem"` / `"burn"`.
-- **Allocate** (`POST /admin/allocate`): wholesale reserve→reserve transfer
+- **Allocate** (`POST /admin/allocate`): wholesale reserve->reserve transfer
   between banks (liquidity settlement). `tx_type="wholesale_allocation"`.
 
 On-ledger balances are the only balances (`GET /owner/accounts/{wallet}`);
@@ -2569,53 +2598,53 @@ manifest lives on the `banks` row as JSON `{"used": [...], "free": [...]}`:
 
 1. `POST /admin/banks/{code}/provision` (CB) mints whatever is missing: the
    owner node's FSC x509 identity (`fsc owner{k}`) and any pool wallets whose
-   `SignerConfig` doesn't exist yet. **Idempotent** — safe to re-run.
+   `SignerConfig` doesn't exist yet. **Idempotent** --- safe to re-run.
 2. `POST /accounts` (bank staff) pops the head of `free` for the new customer
-   under a row lock (`SELECT … FOR UPDATE` on the bank row, so concurrent
+   under a row lock (`SELECT ... FOR UPDATE` on the bank row, so concurrent
    onboardings can't draw the same wallet or race the account-number
    sequence).
 3. The owner conf on the bank's VM declares the same wallet ids (rendered by
    `scripts/render-owner-conf.py`), so the CB never ships key material.
 
-Exhausted pool → 409 with a clear message; provision again with a larger
+Exhausted pool -> 409 with a clear message; provision again with a larger
 pool. Full flow: `docs/token-network/08-provisioning.md`.
 
 ### 5. Request flow: transfer end-to-end
 
-`POST /payments/transfer` (`routers/payments.py`) — the most complete path:
+`POST /payments/transfer` (`routers/payments.py`) --- the most complete path:
 
-1. Auth (JWT → `User`), load sender/recipient **from the registry** — both
+1. Auth (JWT -> `User`), load sender/recipient **from the registry** --- both
    must be registered accounts (no guessed wallets).
 2. Status gates: neither bank `suspended`; sender `active`; recipient not
    `frozen`. Role scoping check.
 3. **AML pre-checks** (`aml.enforce_outflow`): per-tx cap, daily cumulative,
    daily count.
 4. Interbank permission check (bank `interbank_limit_minor`).
-5. **Watchlist screening** (`aml.screen_counterparty`): sanctions match → 403
+5. **Watchlist screening** (`aml.screen_counterparty`): sanctions match -> 403
    + persisted alert.
-6. Proxy to the owner node (`token_client.transfer`) → txid.
+6. Proxy to the owner node (`token_client.transfer`) -> txid.
 7. Persist `TransactionLog`, then **AML post-checks**
    (`aml.post_outflow_checks`): large-transaction / velocity / structuring
    alerts, auto-flagging. Commit.
 
-Failures at 1–5 are cheap and local; failure at 6 leaves no registry trace;
+Failures at 1--5 are cheap and local; failure at 6 leaves no registry trace;
 the ledger is the final arbiter at commit.
 
 ### 6. Ledger monitor
 
 `GET /admin/ledger` shells out to the Fabric `peer` CLI
-(`peer channel getinfo` / `peer channel fetch` → `configtxlator proto_decode`)
+(`peer channel getinfo` / `peer channel fetch` -> `configtxlator proto_decode`)
 to show channel height and the last blocks. Each request uses unique temp
 files; requires the peer CLI + CB org admin certs on the CB host. It is a
-read-only monitor, not a data path — the app never depends on it.
+read-only monitor, not a data path --- the app never depends on it.
 
 ### 7. Testing
 
-- `backend/tests/test_banking.py` — integration smoke suite against a running
+- `backend/tests/test_banking.py` --- integration smoke suite against a running
   stack (registers two runtime banks, provisions them, exercises scoping and
-  the full issue→transfer→redeem flow; ledger tests auto-skip without owner
+  the full issue->transfer->redeem flow; ledger tests auto-skip without owner
   nodes).
-- `backend/tests/test_aml.py` — pure unit tests for the AML engine
+- `backend/tests/test_aml.py` --- pure unit tests for the AML engine
   (`pytest tests/test_aml.py -q`), no services needed.
 
 ### 8. Known sharp edges
@@ -2659,7 +2688,7 @@ Companion documents:
 
 | Purpose | Primitive | Implementation Library |
 |---|---|---|
-| **Wallet Credentials & Blind Pseudonyms** | Camenisch–Lysyanskaya (CL) blind signatures over BN254 curve | IBM Idemix via Fabric CA (`--enrollment.type idemix`) |
+| **Wallet Credentials & Blind Pseudonyms** | Camenisch--Lysyanskaya (CL) blind signatures over BN254 curve | IBM Idemix via Fabric CA (`--enrollment.type idemix`) |
 | **Confidential Amounts** | Pedersen Commitments ($C = g^v \cdot h^r$) | Token SDK `zkatdlog` driver |
 | **Zero-Knowledge Validity** | ZK Range Proofs (base 300, exponent 5) | Token SDK `zkatdlog` |
 | **Transaction Finality Gate** | Blind Auditor Co-Signature | Token SDK `ttx.AuditApproveView` |
@@ -2717,7 +2746,7 @@ In a production central bank, unilateral operations are strictly prohibited:
 
 `web/` is a single React codebase that builds **three portals** (central bank,
 bank staff, customer wallet) and can also be served as one app. Design
-language: **shadcn/ui, monochrome (neutral) palette, Geist font** — no brand
+language: **shadcn/ui, monochrome (neutral) palette, Geist font** --- no brand
 colors; the only non-grayscale accents are semantic status colors (destructive
 badges, warning banners).
 
@@ -2739,8 +2768,8 @@ badges, warning banners).
 | Route | Portal | Pages |
 |---|---|---|
 | `/login` | shared | role-aware login (redirects by role) |
-| `/cb` | Central bank console | `dashboard` (M0 KPIs, mint/allocate/burn, reserves) · `banks` (registry, provisioning, permissions) · `ledger` (ledger monitor + transactions) · `compliance` (AML) · `privacy` (zk params + wallet credentials) · `administration` (CB staff RBAC) |
-| `/b/:code` | Bank staff console | `overview` (reserve KPIs, cash-in/cash-out, transfers) · `accounts` (registry, freeze, CSV) |
+| `/cb` | Central bank console | `dashboard` (M0 KPIs, mint/allocate/burn, reserves) * `banks` (registry, provisioning, permissions) * `ledger` (ledger monitor + transactions) * `compliance` (AML) * `privacy` (zk params + wallet credentials) * `administration` (CB staff RBAC) |
+| `/b/:code` | Bank staff console | `overview` (reserve KPIs, cash-in/cash-out, transfers) * `accounts` (registry, freeze, CSV) |
 | `/b/:code` (customer role) | Customer wallet | balance card, send, receive (QR), cash out, statements |
 
 Guards: `RequireAuth` + role checks in `src/App.tsx`. CB roles are
@@ -2758,38 +2787,38 @@ to `:8000`.
 
 ```
 web/src/
-├── App.tsx                  # routes + guards + portal shells (nav is URL-based)
-├── components/
-│   ├── app-shell.tsx        # sidebar (grouped nav), topbar (UTC clock, live badge, dark toggle), user footer
-│   ├── kit.tsx              # StatCard, BarList, Sparkline (grayscale), used by dashboards
-│   └── ui/                  # shadcn primitives (+ our switch)
-├── lib/
-│   ├── api.ts               # typed API client; 401 → auto-logout; error detail extraction
-│   ├── auth.tsx             # AuthContext (login/logout/me), token in localStorage
-│   └── format.ts            # SWR/date formatting, tx-type labels, CSV export
-└── pages/
-    ├── login.tsx            # two-panel login, no credentials on screen
-    ├── customer.tsx         # wallet card, real QR, statements
-    ├── cb/{dashboard,banks,ledger,compliance,privacy,administration}.tsx
-    └── bank/dashboard.tsx   # overview + accounts tabs
++-- App.tsx                  # routes + guards + portal shells (nav is URL-based)
++-- components/
+|   +-- app-shell.tsx        # sidebar (grouped nav), topbar (UTC clock, live badge, dark toggle), user footer
+|   +-- kit.tsx              # StatCard, BarList, Sparkline (grayscale), used by dashboards
+|   +-- ui/                  # shadcn primitives (+ our switch)
++-- lib/
+|   +-- api.ts               # typed API client; 401 -> auto-logout; error detail extraction
+|   +-- auth.tsx             # AuthContext (login/logout/me), token in localStorage
+|   +-- format.ts            # SWR/date formatting, tx-type labels, CSV export
++-- pages/
+    +-- login.tsx            # two-panel login, no credentials on screen
+    +-- customer.tsx         # wallet card, real QR, statements
+    +-- cb/{dashboard,banks,ledger,compliance,privacy,administration}.tsx
+    +-- bank/dashboard.tsx   # overview + accounts tabs
 ```
 
 ### Conventions
 
-- **Polling, not websockets**: dashboards refresh every 30–60 s via
+- **Polling, not websockets**: dashboards refresh every 30--60 s via
   `setInterval` + explicit Refresh buttons (good enough for demo latency; a
   WS/SSE feed is a Phase-4 candidate).
 - **Money**: the API returns SWR major units as strings; all rendering goes
   through `fmtSwr` (`en-IN` grouping, 2 decimals). Statement rows carry minor
   units and divide by 100 at the API boundary.
-- **Tables**: `shadcn/ui` Table inside cards with `overflow-x-auto` — wide
+- **Tables**: `shadcn/ui` Table inside cards with `overflow-x-auto` --- wide
   tables scroll within their card, the page itself never overflows
   (`SidebarInset` carries `min-w-0 overflow-x-hidden`; don't remove it).
 - **Status colors**: semantic only (`destructive` for flagged/burn,
   `outline`/`secondary` otherwise).
 - **Dark mode**: class-based (`.dark` on `<html>`), toggled in the topbar,
   persisted in `localStorage("sworna_theme")`.
-- The login screen shows **no credentials** — demo credentials live in
+- The login screen shows **no credentials** --- demo credentials live in
   **DEMO_AND_UI_GUIDE.md** only.
 
 \newpage
@@ -2812,11 +2841,11 @@ created, held, moved and destroyed on a **Hyperledger Fabric** settlement networ
 The network has two layers:
 
 ```
-  Layer 2  token network   issuer · auditor · owner{k}   (the Go engine, one owner per bank)
-              │                    │        REST
-  Layer 1  settlement      peer0.centralbank · peer0.bank{k}
-              │                    │        channel `settlement`
-  ledger     Fabric v3.1.5 · tokenchaincode (ZKAT-DLOG) · Raft orderer
+  Layer 2  token network   issuer * auditor * owner{k}   (the Go engine, one owner per bank)
+              |                    |        REST
+  Layer 1  settlement      peer0.centralbank * peer0.bank{k}
+              |                    |        channel `settlement`
+  ledger     Fabric v3.1.5 * tokenchaincode (ZKAT-DLOG) * Raft orderer
 ```
 
 ### The players
@@ -2828,9 +2857,9 @@ The network has two layers:
 | **Owner `k`** | bank `k` | idemix wallets (customers) | holds and transfers SWR |
 | **Chaincode** | every org's peer | ZKAT-DLOG params | validates proofs, owns the UTXO ledger |
 
-Banks are added at **runtime** — each self-provisions its Fabric org on its own
+Banks are added at **runtime** --- each self-provisions its Fabric org on its own
 VM (`scripts/deploy-bank.sh`) and the CB admits it to the channel
-(`scripts/onboard-bank.sh`); see **SETUP.md** §4.
+(`scripts/onboard-bank.sh`); see **SETUP.md** Section 4.
 
 ### Money model
 
@@ -2843,12 +2872,12 @@ VM (`scripts/deploy-bank.sh`) and the CB admits it to the channel
 ### The transaction flow (in one breath)
 
 ```
-issuer ──issue──► owner1/alice ──transfer──► owner1/bob ──transfer──► owner2/carlos ──redeem──► issuer
+issuer --issue--> owner1/alice --transfer--> owner1/bob --transfer--> owner2/carlos --redeem--> issuer
           CB mints                intra-bank              cross-bank              CB burns
 ```
 
 Every step requires the auditor's signature. The ledger only ever records
-commitments and zero-knowledge proofs — decoded blocks contain **no** plaintext
+commitments and zero-knowledge proofs --- decoded blocks contain **no** plaintext
 amounts or party names (verified in M2).
 
 ### Series index
@@ -2859,7 +2888,7 @@ amounts or party names (verified in M2).
 | **03-utxo-zk-model** | UTXO accounting, change, double-spend, Pedersen commitments, auditor oversight |
 | **04-chaincode-params** | tokengen public parameters, SWR, identities |
 | **05-engine-deep-dive** | The Go engine (forked from token-sdk), its REST surface, how we own it |
-| **06-api-contracts** | FastAPI ↔ engine contracts |
+| **06-api-contracts** | FastAPI <-> engine contracts |
 | **07-research-log** | Sources and lessons learned while building |
 | **08-provisioning** | Token-CA provisioning, wallet pools, bank lifecycle |
 | **09-distributed-deployment** | N-host deployment, join bundles, DNS |
@@ -2890,14 +2919,14 @@ sequenceDiagram
     participant CC as tokenchaincode (3 peers)
     I->>O: request recipient key for alice
     O-->>I: anonymous idemix key
-    I->>A: commit(10000 SWR, alice) — signed issue
+    I->>A: commit(10000 SWR, alice) --- signed issue
     A-->>I: auditor signature
     I->>CC: submit endorsed tx
     CC->>CC: verify proofs + issuer + auditor signatures
     CC-->>I: new UTXO owned by alice (commitment only)
 ```
 
-- Amount is a Pedersen commitment; the ledger stores `g0^H(SWR)·g1^v·g2^r`.
+- Amount is a Pedersen commitment; the ledger stores `g0^H(SWR)*g1^v*g2^r`.
 - Only the issuer and auditor know the opening (value + blinding factor).
 
 ### Transfer
@@ -2910,7 +2939,7 @@ sequenceDiagram
     participant CC as tokenchaincode
     S->>R: request recipient key for carlos
     R-->>S: anonymous idemix key
-    S->>S: inputs = bob's UTXOs; outputs = 500→carlos, change→bob
+    S->>S: inputs = bob's UTXOs; outputs = 500->carlos, change->bob
     S->>A: transfer request (commitments + range proofs)
     A-->>S: auditor signature
     S->>CC: submit endorsed tx
@@ -2919,7 +2948,7 @@ sequenceDiagram
 ```
 
 - UTXO model: the spent input (5000 SWR) becomes two outputs (500 + 4500
-  change) — **change-splitting**.
+  change) --- **change-splitting**.
 - Cross-bank works exactly like intra-bank: the settlement chaincode doesn't
   know (or care) which org an owner belongs to.
 
@@ -2946,8 +2975,8 @@ without ever revealing values or owners to the ledger. The auditor holds the
 authorized metadata that lets it open commitments, which is why only the
 auditor (and the parties themselves) can see the real amounts.
 
-Verification performed in M2: decoding blocks 3–13 of `settlement` found **zero**
-plaintext amounts, messages, or party names — only encrypted payloads and
+Verification performed in M2: decoding blocks 3--13 of `settlement` found **zero**
+plaintext amounts, messages, or party names --- only encrypted payloads and
 internal `ztoken` keys.
 
 \newpage
@@ -2963,7 +2992,7 @@ transaction id + index and carries:
 
 ```
 { owner: <idemix credential commitment>
-  data:  <Pedersen commitment: g0^H(SWR) · g1^value · g2^blinding>
+  data:  <Pedersen commitment: g0^H(SWR) * g1^value * g2^blinding>
 }
 ```
 
@@ -2980,9 +3009,9 @@ transaction id + index and carries:
 A transfer of 500 SWR from a 5000 SWR input produces **two** outputs:
 
 ```
-input  5000 SWR (bob)              ┐
-output 500 SWR  (carlos)           ├  sum preserved
-output 4500 SWR (bob, change)      ┘
+input  5000 SWR (bob)              +
+output 500 SWR  (carlos)           +  sum preserved
+output 4500 SWR (bob, change)      +
 ```
 
 This is why balances in the owner services are sums over unspent outputs, not a
@@ -3022,7 +3051,7 @@ auditor and the transacting parties.
 
 ### Security notes (what we did NOT reimplement)
 
-This privacy is provided by the **Fabric Token SDK's** zkatdlog driver — an
+This privacy is provided by the **Fabric Token SDK's** zkatdlog driver --- an
 audited, battle-tested implementation. We deliberately did **not** write our own
 ZK scheme: it is a multi-month crypto project with severe risk of subtle bugs.
 Our contribution is owning the *system* around it (network, services, banking
@@ -3054,7 +3083,7 @@ tokenchaincode/zkatdlog_pp.json
 ### How it is generated (for our network)
 
 The params are **already generated and committed** at `tokenchaincode/zkatdlog_pp.json`
-— no regeneration is needed at deploy time. For reference, the command that
+--- no regeneration is needed at deploy time. For reference, the command that
 produced them (using a demo owner wallet to pin the token CA's public key):
 
 ```bash
@@ -3083,7 +3112,7 @@ definition lives at the banking layer:
 | Property | Value |
 |---|---|
 | Code | `SWR` |
-| Symbol | रू |
+| Symbol | Rs |
 | Decimals | 2 (off-chain) |
 | On-chain representation | integer minor units (`10000` = `100.00` SWR) |
 | Max token per UTXO | bounded by range-proof parameters |
@@ -3092,7 +3121,7 @@ definition lives at the banking layer:
 
 If you regenerate parameters, all previously issued tokens become **invalid**
 (their old proofs won't verify against the new parameters). Regeneration is a
-"reset the network" operation — see the bring-up docs.
+"reset the network" operation --- see the bring-up docs.
 
 \newpage
 
@@ -3116,7 +3145,7 @@ REST API.
 |---|---|---|
 | `issuer` | 9100 | mint / burn (central bank) |
 | `auditor` | 9000 | approve + open every transaction (central bank) |
-| `owner` | 9200+100(k−1) | one per bank `k` (owner{k} = bank{k}) |
+| `owner` | 9200+100(k-1) | one per bank `k` (owner{k} = bank{k}) |
 | `swagger-ui` | 8080 | API docs |
 
 Each node is a Fabric Smart Client node: it talks to the other nodes over
@@ -3125,17 +3154,17 @@ ZK proofs, gets the auditor's signature, and submits to the settlement channel.
 
 ### What we changed vs. the sample (all baked in)
 
-1. **Dependency pins** — `quic-go v0.38.1`, `gnark-crypto v0.9.1`, `qpack
+1. **Dependency pins** --- `quic-go v0.38.1`, `gnark-crypto v0.9.1`, `qpack
    v0.4.0` (the sample's recorded versions were mutually incompatible and would
    not build on current Go).
-2. **`go.work` → go 1.24.0** and **Dockerfiles → `golang:1.24`** (was
+2. **`go.work` -> go 1.24.0** and **Dockerfiles -> `golang:1.24`** (was
    `golang:latest`, which broke the build).
-3. **Wired to the settlement network** — channel `settlement`; issuer/auditor on
+3. **Wired to the settlement network** --- channel `settlement`; issuer/auditor on
    the central-bank peer (`CentralBankMSP`), and one owner per bank (`Bank{k}MSP`,
    conf rendered from `core.yaml.tpl` on the bank's VM).
-4. **Fixed a latent P2P resolver bug** — each owner's resolver now points at the
+4. **Fixed a latent P2P resolver bug** --- each owner's resolver now points at the
    other owners' real listen ports.
-5. **Confidentiality note** — the `data/` and `keys/` folders are generated and
+5. **Confidentiality note** --- the `data/` and `keys/` folders are generated and
    gitignored; the engine is reproducible via `scripts/`.
 
 ### REST surface (consumed by the backend)
@@ -3162,7 +3191,7 @@ See **06-api-contracts** for the exact contracts.
 Two REST layers:
 
 ```
-React UI ──► FastAPI (:8000) ──► Go engine (issuer/auditor :9000/:9100 + per-bank owner) ──► Fabric
+React UI --> FastAPI (:8000) --> Go engine (issuer/auditor :9000/:9100 + per-bank owner) --> Fabric
 ```
 
 ### Layer 1: FastAPI banking API (`backend/app/routers`)
@@ -3185,7 +3214,7 @@ POST /issuer/issue
 { "amount": {"code":"SWR","value":10000},
   "counterparty": {"node":"owner1","account":"alice"},
   "message": "CB issues SWR to bank 001" }
-→ { "message": "...", "payload": "<txid>" }
+-> { "message": "...", "payload": "<txid>" }
 ```
 
 #### owner (one per bank, e.g. :9200 owner1, :9300 owner2, :9400 owner3)
@@ -3194,19 +3223,19 @@ POST /owner/accounts/alice/transfer
 { "amount": {"code":"SWR","value":2000},
   "counterparty": {"node":"owner1","account":"bob"},
   "message": "intra-bank" }
-→ { "message": "...", "payload": "<txid>" }
+-> { "message": "...", "payload": "<txid>" }
 
 POST /owner/accounts/carlos/redeem
 { "amount": {"code":"SWR","value":150}, "message": "cash out" }
 
-GET /owner/accounts/alice            → { "payload": {"balance":[{"code":"SWR","value":...}], "id":"alice"} }
+GET /owner/accounts/alice            -> { "payload": {"balance":[{"code":"SWR","value":...}], "id":"alice"} }
 GET /owner/accounts/alice/transactions
 ```
 
 #### auditor (:9000)
 ```json
 GET /auditor/accounts/alice/transactions
-→ full amounts + sender/recipient (the privileged view)
+-> full amounts + sender/recipient (the privileged view)
 ```
 
 ### Contract stability
@@ -3225,14 +3254,14 @@ Lessons and sources gathered while building (2026-08).
 
 ### Fabric v3 realities
 
-- **Chaincode is Go / Node / Java only** — there is no Python chaincode runtime,
+- **Chaincode is Go / Node / Java only** --- there is no Python chaincode runtime,
   and Fabric v3 removed the legacy (v1) lifecycle. Source: Fabric docs
   (chaincode languages; upgrade_to_newest_version).
 - **No official Python Fabric client.** `fabric-sdk-py` is abandoned (Fabric
   1.4.x). The Fabric Gateway client APIs are Go/Node/Java. The peer CLI is the
   only reliable Python-accessible path today (`backend`'s ledger monitor shells
   out to `peer` + `configtxlator`).
-- **Blockchain Explorer is incompatible with Fabric v3** — it calls the removed
+- **Blockchain Explorer is incompatible with Fabric v3** --- it calls the removed
   `lscc.syscc` system chaincode; sync stores 0 blocks. We replaced it with a
   custom ledger monitor in the CB console.
 
@@ -3242,7 +3271,7 @@ Lessons and sources gathered while building (2026-08).
   toolchains: its go.mod recorded `quic-go v0.49.1` + `gnark-crypto v0.18.1`,
   incompatible with the SDK's `webtransport-go v0.5.3` / `libp2p v0.31` /
   `mathlib` pins. Fixes: pin `quic-go v0.38.1`, `gnark-crypto v0.9.1`, `qpack
-  v0.4.0`, `go.work` → 1.24, Dockerfiles → `golang:1.24`.
+  v0.4.0`, `go.work` -> 1.24, Dockerfiles -> `golang:1.24`.
 - The sample had a latent bug: owner1's P2P resolver pointed owner2 at port
   9201 while owner2 listens on 9301 (fixed).
 
@@ -3258,9 +3287,9 @@ Lessons and sources gathered while building (2026-08).
 | # | Decision | Why |
 |---|---|---|
 | ADR-0010 | Keep token-sdk as the crypto engine; fork+own the sample services; Python owns all business logic | ZK is audited and not reimplementable by a small team |
-| — | Per-org peers in the engine config (issuer/auditor→CB, one owner per bank) | genuine multi-org settlement, each bank submits via its own org identity |
-| — | Custom ledger monitor replaces explorer | upstream explorer is v3-incompatible |
-| — | Each bank **self-provisions its Fabric org** on its own VM and the CB adds it to the channel via `scripts/onboard-bank.sh` (channel config update) | the bank's private keys never leave its VM; the CB admits orgs explicitly (later replaced the earlier `addOrg3` flow, which ran the bank's peer on the CB host) |
+| --- | Per-org peers in the engine config (issuer/auditor->CB, one owner per bank) | genuine multi-org settlement, each bank submits via its own org identity |
+| --- | Custom ledger monitor replaces explorer | upstream explorer is v3-incompatible |
+| --- | Each bank **self-provisions its Fabric org** on its own VM and the CB adds it to the channel via `scripts/onboard-bank.sh` (channel config update) | the bank's private keys never leave its VM; the CB admits orgs explicitly (later replaced the earlier `addOrg3` flow, which ran the bank's peer on the CB host) |
 
 \newpage
 
@@ -3276,7 +3305,7 @@ wallets from a per-bank pool.
 
 - The **token CA** is the idemix issuer trusted by the chaincode params
   (`zkatdlog_pp.json`). It is controlled by the central bank.
-- Wallets are only valid if issued by that CA — so **the CB can create keys for
+- Wallets are only valid if issued by that CA --- so **the CB can create keys for
   any bank**, and those keys work on the ledger.
 
 ### Wallet pools
@@ -3314,7 +3343,7 @@ Bank staff onboard customers (POST /accounts) -> assign_wallet() takes the next
 2. The CB VM brings up the org1 network, deploys (approves) the chaincode and
    provisions banks.
 3. Each bank **self-provisions its own Fabric org** on its own VM
-   (`scripts/deploy-bank.sh <CODE>` → own CA + peer + org identity), then the CB
+   (`scripts/deploy-bank.sh <CODE>` -> own CA + peer + org identity), then the CB
    adds it to the channel (`scripts/onboard-bank.sh`) and the bank joins + starts
    its owner service + portal. Its **token wallets** come from the CB's join
    bundle (`dist-bank-bundles/`).
@@ -3323,7 +3352,7 @@ Bank staff onboard customers (POST /accounts) -> assign_wallet() takes the next
 
 | Permission | Effect |
 |---|---|
-| `status` | registered → active → suspended; suspended banks' portals still read-only |
+| `status` | registered -> active -> suspended; suspended banks' portals still read-only |
 | `permissions.can_redeem` | blocks redeem (burn) if false |
 | `permissions.interbank_limit_minor` | per-transfer cap on cross-bank sends (0 = unlimited) |
 | `permissions.redeem_limit_minor` | per-redeem cap (0 = unlimited) |
@@ -3335,7 +3364,7 @@ On-chain enforcement of these policies is Phase 4 (auditor-layer rules).
 
 - Provisioning runs `fabric-ca-client` on the CB host; the CA admin credentials
   (`SWORNA_TOKEN_CA_ADMIN`) must be protected in real deployments.
-- The join bundle contains the bank's idemix wallets — distribute over a
+- The join bundle contains the bank's idemix wallets --- distribute over a
   trusted channel (Tailscale/SSH) in the lab.
 
 \newpage
@@ -3344,27 +3373,27 @@ On-chain enforcement of these policies is Phase 4 (auditor-layer rules).
 
 > *Source: `docs/token-network/09-distributed-deployment.md`*
 
-> **Status: IMPLEMENTED — pending live validation.** Each bank self-provisions
+> **Status: IMPLEMENTED --- pending live validation.** Each bank self-provisions
 > its own Fabric org on its own VM; the CB host owns only the central-bank org.
-> The scripts below pass static validation; run §6 before go-live.
+> The scripts below pass static validation; run Section 6 before go-live.
 
 ### 1. Trust model (why it looks like this)
 
 - The **CB host** is the network founder: it runs the orderer, creates the
   `settlement` channel with the central-bank org, and **adds** each bank's org
-  via a channel config update. It also runs the token CA, issuer and auditor —
+  via a channel config update. It also runs the token CA, issuer and auditor ---
   so the CB mints all wallets and sees every transaction.
 - Each **bank** runs its own Fabric CA and generates its own peer/admin
   identity **on its own VM**; only its public CA cert is shared with the CB.
   The bank never holds another org's keys, and the CB never holds the bank's
   Fabric private keys.
 
-### 2. Host → role map (scales to N banks)
+### 2. Host -> role map (scales to N banks)
 
 | Host | Runs | Ports (host) |
 |---|---|---|
-| Central bank VM | orderer · peer0.centralbank · ca_org1 · ca_orderer · ca_token_network · issuer · auditor · swagger-ui · backend · CB portal | 7050/7053, 7051, 7054, 9054, 27054, 9000, 9100, 8000, 5173 |
-| Bank `k` VM | ca_bank{k} · peer0.bank{k} · chaincode (peer0bank{k}) · owner{k} · bank portal | 8054+1000(k−1), 9051+2000(k−1), 9200+100(k−1), 5173 |
+| Central bank VM | orderer * peer0.centralbank * ca_org1 * ca_orderer * ca_token_network * issuer * auditor * swagger-ui * backend * CB portal | 7050/7053, 7051, 7054, 9054, 27054, 9000, 9100, 8000, 5173 |
+| Bank `k` VM | ca_bank{k} * peer0.bank{k} * chaincode (peer0bank{k}) * owner{k} * bank portal | 8054+1000(k-1), 9051+2000(k-1), 9200+100(k-1), 5173 |
 
 Naming (numeric, friendly display names live in the DB):
 
@@ -3373,7 +3402,7 @@ Naming (numeric, friendly display names live in the DB):
 | 1 | 001 | owner1 | bank1.sworna.example.com | Bank1MSP | 9051 | 8054 | 9200 / 9201 |
 | 2 | 002 | owner2 | bank2.sworna.example.com | Bank2MSP | 11051 | 9054 | 9300 / 9301 |
 | 3 | 003 | owner3 | bank3.sworna.example.com | Bank3MSP | 13051 | 10054 | 9400 / 9401 |
-| … | … | … | … | … | … | … | … |
+| ... | ... | ... | ... | ... | ... | ... | ... |
 
 ### 3. Cross-host DNS
 
@@ -3381,8 +3410,8 @@ Containers cannot use the host's `/etc/hosts`. Compose `extra_hosts` files are
 **generated** per deploy (`scripts/gen-net-overrides.py`):
 
 - **Bank host:** the owner + peer containers resolve `orderer/auditor/issuer`
-  → `SWORNA_CB_HOST`, and every other `owner{j}` → `SWORNA_OWNER_<J>_HOST`.
-- **CB host:** the issuer/auditor containers resolve every `owner{k}` →
+  -> `SWORNA_CB_HOST`, and every other `owner{j}` -> `SWORNA_OWNER_<J>_HOST`.
+- **CB host:** the issuer/auditor containers resolve every `owner{k}` ->
   `SWORNA_OWNER_<K>_HOST`.
 
 Host-level `/etc/hosts` (for host-run CLI + the backend):
@@ -3405,11 +3434,11 @@ All steps can be driven using `./bin/sworna` (or `pip install -e ./cli`).
    #   -> Token CA + issuer (:9100) + auditor (:9000)
    #   -> Backend (:8100) + Central Bank Web Portal (:5273)
    ```
-2. **CB VM — Register Bank at runtime:**
+2. **CB VM --- Register Bank at runtime:**
    - Either via the Portal (`http://<CB-IP>:5273/banks`), or via CLI.
    - Central Bank mints the wallet pool and exports the join bundle.
 
-3. **Bank `k` VM — Generate Local MSP & Identity:**
+3. **Bank `k` VM --- Generate Local MSP & Identity:**
    ```bash
    ./bin/sworna bank init --code 00k --cb-host <CB-IP>
    #   -> Starts local Bank CA + peer
@@ -3417,11 +3446,11 @@ All steps can be driven using `./bin/sworna` (or `pip install -e ./cli`).
    #   -> Exports network/bank{k}-org.json
    ```
 
-4. **CB VM — Onboard Bank (Channel Update):**
+4. **CB VM --- Onboard Bank (Channel Update):**
    - Submit `bank{k}-org.json` through the Central Bank Web Portal (`http://<CB-IP>:5273/onboarding`) or script.
    - Central Bank executes 4-Eyes approval to commit the channel delta admitting `Bank{k}MSP`.
 
-5. **Bank `k` VM — Join Channel & Start Services:**
+5. **Bank `k` VM --- Join Channel & Start Services:**
    ```bash
    ./bin/sworna bank start --code 00k --cb-host <CB-IP>
    #   -> Joins settlement channel, approves chaincode
@@ -3434,11 +3463,11 @@ All steps can be driven using `./bin/sworna` (or `pip install -e ./cli`).
    #   -> Verifies minting, interbank ZKP transfers, and ledger reconciliation
    ```
 
-### 5. Join bundle (shrunk — no secrets leak)
+### 5. Join bundle (shrunk --- no secrets leak)
 
 `scripts/export-join-bundles.sh` exports `dist-bank-bundles/bank<CODE>.tar.gz`
 containing ONLY:
-- `token-services/keys/<owner_node>` — the bank's token identities (its fsc
+- `token-services/keys/<owner_node>` --- the bank's token identities (its fsc
   node identity + provisioned pool wallets), minted by the CB's token CA;
 - the **public** orderer TLS CA cert + tlsca cert.
 
@@ -3446,20 +3475,20 @@ No bank Fabric keys, no CA data, no genesis block, no orderer private keys.
 
 ### 6. Validation checklist
 
-- [ ] CB: `docker ps` shows orderer, `peer0.centralbank`, `ca_org1`, `ca_orderer`, token CA, issuer, auditor — and **no** bank containers
+- [ ] CB: `docker ps` shows orderer, `peer0.centralbank`, `ca_org1`, `ca_orderer`, token CA, issuer, auditor --- and **no** bank containers
 - [ ] Bank `k`: `docker ps` shows `ca_bank{k}`, `peer0.bank{k}...`, `peer0bank{k}_tokenchaincode_ccaas`, `owner` healthy
 - [ ] `peer channel list` (Admin@bank{k}) shows `settlement`
-- [ ] Bank `k` owner: `curl http://<bank-k-IP>:<owner-rest>/api/v1/readyz` → ready
-- [ ] CB issues SWR to a Bank `k` customer → balance on the bank portal
-- [ ] Cross-bank transfer A → B commits and shows on both portals + the auditor
+- [ ] Bank `k` owner: `curl http://<bank-k-IP>:<owner-rest>/api/v1/readyz` -> ready
+- [ ] CB issues SWR to a Bank `k` customer -> balance on the bank portal
+- [ ] Cross-bank transfer A -> B commits and shows on both portals + the auditor
 - [ ] Redeem works
 
 ### 7. Related docs
 
-- **SETUP.md** — the runbook (dev-laptop testing included)
-- **DEPLOYMENT.md** — roles, ports, progression
-- **08-provisioning.md** — wallet pools & the join bundle
-- **05-engine-deep-dive.md** — the Go engine's hostnames
+- **SETUP.md** --- the runbook (dev-laptop testing included)
+- **DEPLOYMENT.md** --- roles, ports, progression
+- **08-provisioning.md** --- wallet pools & the join bundle
+- **05-engine-deep-dive.md** --- the Go engine's hostnames
 
 \newpage
 
@@ -3480,19 +3509,19 @@ This document outlines the deployment topology, roles, and operational procedure
 ### 1. Deployment Models
 
 ```
-┌───────────────────────────────────────────────────────────────────────────────────────┐
-│ MODEL A: SINGLE-NODE 5-BANK SANDBOX (Development, Lab & Rapid Evaluation)             │
-│ • Runs 1 Central Bank + 5 Commercial Banks on a single host or VM (16–32 GB RAM)      │
-│ • Container bridge networking with internal DNS resolution                            │
-│ • Zero SSH, zero Tailscale, zero /etc/hosts hacking                                   │
-│ • Portals exposed on http://localhost:8000 (CB) and :8001–:8005 (Banks 001–005)      │
-├───────────────────────────────────────────────────────────────────────────────────────┤
-│ MODEL B: DISTRIBUTED PRODUCTION ARCHITECTURE (Institutional Real-World)               │
-│ • Central Bank VPC: 4-Node SmartBFT Ordering Cluster, Token CA, Issuer, Auditor       │
-│ • Commercial Bank VPCs (Banks 001..N): Autonomous Peers, Local Fabric CAs, FSC Engines│
-│ • Interconnect: High-security IPsec VPN / dedicated financial extranet with mTLS      │
-│ • Zero SSH access between institutions; API-driven pull-based admission pipeline       │
-└───────────────────────────────────────────────────────────────────────────────────────┘
++---------------------------------------------------------------------------------------+
+| MODEL A: SINGLE-NODE 5-BANK SANDBOX (Development, Lab & Rapid Evaluation)             |
+| * Runs 1 Central Bank + 5 Commercial Banks on a single host or VM (16--32 GB RAM)      |
+| * Container bridge networking with internal DNS resolution                            |
+| * Zero SSH, zero Tailscale, zero /etc/hosts hacking                                   |
+| * Portals exposed on http://localhost:8000 (CB) and :8001--:8005 (Banks 001--005)      |
++---------------------------------------------------------------------------------------+
+| MODEL B: DISTRIBUTED PRODUCTION ARCHITECTURE (Institutional Real-World)               |
+| * Central Bank VPC: 4-Node SmartBFT Ordering Cluster, Token CA, Issuer, Auditor       |
+| * Commercial Bank VPCs (Banks 001..N): Autonomous Peers, Local Fabric CAs, FSC Engines|
+| * Interconnect: High-security IPsec VPN / dedicated financial extranet with mTLS      |
+| * Zero SSH access between institutions; API-driven pull-based admission pipeline       |
++---------------------------------------------------------------------------------------+
 ```
 
 ---
@@ -3555,7 +3584,7 @@ All deployments are driven via the unified `sworna` CLI (`./bin/sworna` or `pip 
 
 #### Prerequisites:
 - 16+ GB RAM, 4+ CPU cores.
-- Docker Engine ≥ 26 with Docker Compose v2.
+- Docker Engine >= 26 with Docker Compose v2.
 - Python 3.10+ (standard library only).
 
 #### Operations Workflow:
@@ -3649,22 +3678,329 @@ To avoid 30 simultaneous image pulls crashing the classroom Wi-Fi:
 
 \newpage
 
+## Lab & Bare-Metal Proxmox Cluster Setup (LAB-AND-PROXMOX-SETUP)
+
+> *Source: `docs/LAB-AND-PROXMOX-SETUP.md`*
+
+This guide covers two deployment methodologies for Sworna CBDC:
+1. **Part I: Multi-Host University Lab Deployment** --- Connecting physical lab computers across restrictive university Wi-Fi/firewalls using VirtualBox NAT and Tailscale.
+2. **Part II: Dedicated Bare-Metal 10-Bank Hypervisor Setup** --- Deploying a 10-bank + Central Bank cluster on a single physical workstation (**Intel Core i7-10700, 32 GB RAM, 512 GB SSD, Proxmox VE**) for high-stakes demonstrations to **Nepal Rastra Bank (NRB)**.
+3. **Part III: Remote Access & Tunneling Architecture** --- Cloudflare Tunnels (public browser access) + Tailscale Subnet Router (admin SSH).
+4. **Part IV: Nepal Rastra Bank (NRB) Live Demonstration Runbook** --- The 5-Act foolproof live demo script.
+
+---
+
+## Part I: Multi-Host University Lab Deployment
+
+#### 1. Lab Constraints & Network Reality
+In university and enterprise computer labs:
+- **Wi-Fi 802.11 Protocol Limitations:** Wi-Fi routers reject frames with multiple MAC addresses from the same radio. Setting VirtualBox or VMware to "Bridged" over Wi-Fi causes guest VMs to drop packets or fail to receive DHCP leases.
+- **Client/AP Isolation:** Enterprise campus networks enforce Access Point Isolation, preventing two laptops on the same Wi-Fi network from communicating directly (`192.168.x.x` cannot ping another `192.168.x.x`).
+- **Closed Border Firewalls:** Inbound port forwarding (`7050`, `7051`, `8100`, `9051`) on university routers is prohibited.
+
+#### 2. The Solution: VirtualBox NAT + Bidirectional Tailscale Mesh
+Instead of bridging, leave the VM network adapter in standard **NAT** mode and create a virtual peer-to-peer overlay network using **Tailscale**.
+
+```
++-------------------------------+               +-------------------------------+
+|     LAB COMPUTER 1 (CB VM)    |               |    LAB COMPUTER 2 (BANK VM)   |
+|  VirtualBox (NAT Mode)        |               |  VirtualBox (NAT Mode)        |
+|  Tailscale: 100.72.112.29     |               |  Tailscale: 100.77.172.35     |
+|  - orderer.sworna.example.com | <-----------> |  - peer0.bank1.sworna...      |
+|  - peer0.centralbank...       |   Tailscale   |  - owner1 (FSC Engine)        |
+|  - issuer / auditor           |   WireGuard   |  - bank web portal (:5173)    |
+|  - backend api (:8100)        |   Tunnel      |                               |
++-------------------------------+               +-------------------------------+
+```
+
+##### Steps for Lab Deployment:
+1. **Install Tailscale on both VMs:**
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   ```
+2. **Bidirectional Sharing (if using different Tailscale accounts):**
+   - In Tailscale Admin Console, click **Share...** on the Central Bank VM machine.
+   - Enter the email address of the Bank VM's account and approve the share.
+   - Both VMs can now ping each other over their `100.x.y.z` IPs.
+
+3. **Deploy Central Bank on Computer 1:**
+   ```bash
+   git clone https://github.com/sapienskid/sworna-cbdc.git ~/sworna-cbdc
+   cd ~/sworna-cbdc
+   ./bin/sworna cb init --provision
+   ```
+   *Verifies Central Bank backend at `http://localhost:8100/healthz` and portal at `http://localhost:5273`.*
+
+4. **Join Bank 001 from Computer 2 (1-Step Automated Join):**
+   ```bash
+   git clone https://github.com/sapienskid/sworna-cbdc.git ~/sworna-cbdc
+   cd ~/sworna-cbdc
+
+   # Replace with Central Bank VM's Tailscale IP:
+   ./bin/sworna bank join --code 001 --cb-host 100.72.112.29
+   ```
+   *The script generates local keys, applies to CB, waits for approval, downloads credentials, joins the channel, and launches the web portal on `:5173`.*
+
+---
+
+## Part II: Dedicated Bare-Metal 10-Bank Hypervisor Setup
+
+For formal institutional presentations to **Nepal Rastra Bank (NRB)**, relying on two separate lab computers on Wi-Fi creates unnecessary failure points. Hosting the entire 11-node network on a single bare-metal workstation delivers maximum speed, stability, and zero network dropouts.
+
+#### 1. Hardware Specifications & Resource Budget
+
+- **Workstation:** Intel Core i7-10700 (8 Physical Cores, 16 Threads)
+- **Memory:** 32 GB DDR4 RAM
+- **Storage:** 512 GB NVMe SSD
+- **Hypervisor:** Proxmox Virtual Environment (VE) 8.x (Bare-Metal Type-1 KVM)
+
+##### Memory Allocation Budget (Total: 32 GB)
+| Machine | VM ID | Role | vCPU | RAM | Disk (Thin) | Internal Static IP |
+|---|---|---|---|---|---|---|
+| **Proxmox Host** | - | Hypervisor OS (Debian) | 2 | 4 GB | 50 GB (OS) | `10.10.10.1` |
+| **Central Bank** | 100 | Orderer, CB Peer, CAs, Issuer, Auditor, API, Web | 4 | 4 GB | 40 GB | `10.10.10.10` |
+| **Bank 001** | 101 | Nabil Bank (Peer, CA, FSC Owner, Web) | 2 | 2 GB | 25 GB | `10.10.10.11` |
+| **Bank 002** | 102 | Global IME Bank (Peer, CA, FSC Owner, Web) | 2 | 2 GB | 25 GB | `10.10.10.12` |
+| **Bank 003** | 103 | NIC Asia Bank (Peer, CA, FSC Owner, Web) | 2 | 2 GB | 25 GB | `10.10.10.13` |
+| **Banks 004--010**| 104--110 | Commercial Banks 4 through 10 | 1 ea | 2 GB ea (14 GB) | 25 GB ea | `10.10.10.14--20`|
+| **TOTALS** | **11 Nodes** | | **22 vCPUs** | **28 GB RAM** | **~180 GB real** | **Zero Swap Thrashing** |
+
+##### Why the CPU Overcommit Works:
+- Physical Threads: **16**
+- Assigned vCPUs: **22** (Ratio: **1.37 : 1**)
+- In hypervisor environments, a ratio below **2:1** operates with near-zero scheduling latency. Blockchain nodes idle 95% of the time, consuming burst CPU only during ZKP generation and endorsement.
+
+---
+
+#### 2. Proxmox Network Configuration
+
+Configure a dedicated internal Linux Bridge (`vmbr1`) on Proxmox so that all inter-node blockchain traffic travels over virtual bus memory at 10--20+ Gbps:
+
+Edit `/etc/network/interfaces` on Proxmox:
+```bash
+# Physical management interface (connected to home/lab router)
+auto vmbr0
+iface vmbr0 inet dhcp
+    bridge-ports eno1
+    bridge-stp off
+    bridge-fd 0
+
+# Isolated internal CBDC bridge (10.10.10.0/24)
+auto vmbr1
+iface vmbr1 inet static
+    address 10.10.10.1/24
+    bridge-ports none
+    bridge-stp off
+    bridge-fd 0
+    # Enable outbound NAT so VMs can pull packages/images
+    post-up iptables -t nat -A POSTROUTING -s '10.10.10.0/24' -o vmbr0 -j MASQUERADE
+    post-down iptables -t nat -D POSTROUTING -s '10.10.10.0/24' -o vmbr0 -j MASQUERADE
+```
+Apply the network:
+```bash
+ifreload -a
+```
+
+---
+
+#### 3. Automated VM Provisioning Script
+
+Save this script on the Proxmox host to provision all 11 VMs using the Ubuntu 22.04 Cloud-Init template:
+
+```bash
+#!/usr/bin/env bash
+# provision-cbdc-cluster.sh --- Provisions 1 CB + 10 Bank VMs on Proxmox
+set -euo pipefail
+
+TEMPLATE_ID=9000   # Pre-created Ubuntu 22.04 cloud-init template ID
+
+# 1. Provision Central Bank (VM 100)
+echo "==> Provisioning Central Bank (VM 100)..."
+qm clone $TEMPLATE_ID 100 --name "sworna-centralbank" --full
+qm set 100 --cores 4 --memory 4096 --net0 virtio,bridge=vmbr1
+qm set 100 --ipconfig0 ip=10.10.10.10/24,gw=10.10.10.1
+qm resize 100 scsi0 +20G
+qm start 100
+
+# 2. Provision 10 Commercial Banks (VMs 101 to 110)
+for i in $(seq 1 10); do
+  VMID=$((100 + i))
+  IP="10.10.10.$((10 + i))"
+  CODE=$(printf "%03d" $i)
+  echo "==> Provisioning Bank $CODE (VM $VMID) at $IP..."
+  qm clone $TEMPLATE_ID $VMID --name "sworna-bank-$CODE" --full
+  qm set $VMID --cores 2 --memory 2048 --net0 virtio,bridge=vmbr1
+  qm set $VMID --ipconfig0 ip="${IP}/24",gw=10.10.10.1
+  qm resize $VMID scsi0 +10G
+  qm start $VMID
+done
+
+echo "==> All 11 VMs provisioned and booting on internal bridge (10.10.10.0/24)."
+```
+
+---
+
+## Part III: Remote Access & Tunneling Architecture
+
+To demonstrate the system to executives or external teams, separate access into two channels:
+
+```
+                            PUBLIC INTERNET
+                                  |
+      +---------------------------+---------------------------+
+      |                                                       |
+  [Cloudflare Tunnel]                                     [Tailscale VPN]
+  For Evaluators & NRB Board                              For System Administrators
+  - No VPN or software needed                             - Direct SSH to any VM
+  - Clean HTTPS on phones/laptops                         - Full Proxmox Web GUI access
+  - https://cb.yourdomain.com                             - ssh sapiens@10.10.10.10
+  - https://bank1.yourdomain.com                          - Subnet router: 10.10.10.0/24
+```
+
+#### 1. Web Access for Audience: Cloudflare Tunnel (Zero Trust)
+No open router ports or static public IPs are required.
+
+1. **Install `cloudflared` on the Central Bank VM or Proxmox host:**
+   ```bash
+   curl -L --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+   sudo dpkg -i cloudflared.deb
+   ```
+2. **Create Tunnel & Ingress Config (`~/.cloudflared/config.yml`):**
+   ```yaml
+   tunnel: sworna-cbdc-tunnel
+   credentials-file: /root/.cloudflared/sworna-cbdc-tunnel.json
+
+   ingress:
+     # Central Bank Web Portal
+     - hostname: cb.yourdomain.com
+       service: http://10.10.10.10:5273
+     # Central Bank API
+     - hostname: api.cb.yourdomain.com
+       service: http://10.10.10.10:8100
+     # Commercial Banks 001 - 010
+     - hostname: bank1.yourdomain.com
+       service: http://10.10.10.11:5173
+     - hostname: bank2.yourdomain.com
+       service: http://10.10.10.12:5173
+     - hostname: bank3.yourdomain.com
+       service: http://10.10.10.13:5173
+     # Fallback
+     - service: http_status:404
+   ```
+3. **Run as System Service:**
+   ```bash
+   sudo cloudflared service install
+   sudo systemctl start cloudflared
+   ```
+*Audience members can now access the Central Bank and Commercial Banks directly from their phones or laptops using standard HTTPS URLs.*
+
+#### 2. Admin SSH Access: Tailscale Subnet Router
+To administer all 11 VMs remotely from home:
+
+1. **On the Proxmox host (`10.10.10.1`), advertise the internal subnet:**
+   ```bash
+   sudo tailscale up --advertise-routes=10.10.10.0/24
+   ```
+2. **In Tailscale Admin Console:**
+   - Go to **Machines** -> Select Proxmox host -> **Edit route settings** -> Check `10.10.10.0/24` -> Click **Save**.
+3. **Connect from your home laptop:**
+   With Tailscale enabled on your laptop, you can immediately run:
+   ```bash
+   ssh sapiens@10.10.10.10   # Direct SSH to Central Bank
+   ssh sapiens@10.10.10.11   # Direct SSH to Bank 001
+   ssh sapiens@10.10.10.12   # Direct SSH to Bank 002
+   ```
+
+---
+
+## Part IV: Nepal Rastra Bank (NRB) Live Demonstration Runbook
+
+#### Key Presentation Principles:
+1. **Never show all 10 banks at once:** It overwhelms the audience. Frame the story around 3 named banks:
+   - **Central Bank:** Nepal Rastra Bank (NRB)
+   - **Bank 001:** Nabil Bank
+   - **Bank 002:** Global IME Bank
+   - **Bank 003:** NIC Asia Bank *(Onboarded live during the presentation)*
+2. **Run 100% offline-capable:** Connect your presentation laptop directly to the Proxmox workstation with a physical Ethernet cable (`10.10.10.2`). Do not depend on venue Wi-Fi.
+
+---
+
+#### The 5-Act Demonstration Storyboard
+
+##### Act 1: The Two-Tier Architecture Overview (2 mins)
+- **Core Message:** *"Nepal Rastra Bank does not open retail accounts for 30 million citizens. The CBDC operates on a two-tier model where NRB manages monetary supply and commercial banks, while commercial banks manage customer KYC, retail distribution, and wallets."*
+- **Visual:** Open NRB Central Bank Portal at `http://10.10.10.10:5273/cb`. Show the active Bank Registry displaying Nabil Bank and Global IME Bank.
+
+##### Act 2: Wholesale Minting & Reserve Allocation (3 mins)
+- **Core Message:** *"All CBDC tokens originate as cryptographically signed wholesale liabilities backed by central bank fiat reserves."*
+- **Action:**
+  1. Navigate to **Treasury / Minting** in the NRB Portal.
+  2. Select **Nabil Bank (001)**.
+  3. Enter amount: `NPR 50,000,000`. Click **Mint Wholesale CBDC**.
+- **Result:** Show the instant update in Nabil Bank's Master Reserve Vault (`RESERVE-1`). Explain that the Hyperledger Fabric ledger recorded the transaction across orderer nodes.
+
+##### Act 3: Retail Customer Disbursement (3 mins)
+- **Core Message:** *"Commercial banks draw down on their central bank reserve vault to fund retail customer digital rupee balances."*
+- **Action:**
+  1. Switch browser tab to **Nabil Bank Portal** at `http://10.10.10.11:5173/b/001`.
+  2. Log in as `bank1_admin` / `sworna-bank`.
+  3. Disburse `NPR 15,000` to citizen wallet `pool_001_w2` (Account: "Ram Sharma").
+- **Result:** Ram Sharma's wallet displays an active balance of NPR 15,000.
+
+##### Act 4: Privacy-Preserving Zero-Knowledge Interbank Transfer (4 mins)
+- **Core Message:** *"How can a citizen transfer money from Nabil Bank to Global IME Bank instantly without exposing their balance or identity to public blockchain explorers?"*
+- **Action:**
+  1. Transfer `NPR 4,500` from Ram Sharma (Nabil Bank, `001`) to Sita Shrestha (Global IME Bank, `002`).
+  2. Click **Execute Transfer**.
+- **Explain the Underlying Technology:**
+  - **Idemix (Token-SDK):** Transfer proves mathematically that Ram owns the tokens without revealing Ram's cryptographic public key or historical transactions.
+  - **UTXO Change-Splitting:** The original NPR 15,000 input is spent in full; NPR 4,500 goes to Sita, and a change output of NPR 10,500 returns instantly to Ram under the same transaction ID.
+  - **The NRB Auditor View:** Show the **Auditor FSC node log** (`docker logs token-services-auditor-1`). The auditor validated that zero counterfeiting occurred and balances conserved, without breaking banking secrecy.
+
+##### Act 5: Live 60-Second Commercial Bank Onboarding (Showstopper) (3 mins)
+- **Core Message:** *"When a new commercial bank---NIC Asia Bank---is authorized by NRB, onboarding is 100% automated and zero-touch."*
+- **Action:**
+  1. Boot VM 103 (Bank 003) and execute:
+     ```bash
+     ./bin/sworna bank join --code 003 --cb-host 10.10.10.10
+     ```
+  2. Switch to the NRB Portal (`:5273/cb/banks`). An admission application for **NIC Asia Bank (Bank 003)** appears in real time.
+  3. Click **Approve Admission**.
+  4. Within seconds, VM 103 terminal streams its Idemix keys, joins the `settlement` channel, launches its FSC engine, and boots its portal at `http://10.10.10.13:5173/b/003`.
+  5. Open the NIC Asia portal in a new browser tab.
+- **Audience Impact:** Central bankers witness an entire commercial bank enter the national settlement network live without taking down or restarting the central bank ledger.
+
+---
+
+#### 5. Pre-Demo Checklist & Contingency Protocol
+
+| Task | Timing | Verification Command |
+|---|---|---|
+| **Pre-pull Docker Images** | 12 hours before | `docker image inspect hyperledger/fabric-peer:3.1.5` on all VMs |
+| **Run E2E Verification** | 6 hours before | `./bin/sworna test e2e` |
+| **Take Proxmox Snapshot** | 2 hours before | Create snapshot `demo-ready` on VMs 100 through 110 |
+| **Direct Ethernet Fallback** | Setup room | Connect laptop via RJ45 cable to workstation with static IP `10.10.10.2` |
+| **Emergency Rollback** | If anything breaks | Proxmox GUI -> Select VM -> Snapshots -> Rollback to `demo-ready` (Takes 3 seconds) |
+
+\newpage
+
 ## REST Endpoint Catalog (API)
 
 > *Source: `docs/API.md`*
 
 Two REST surfaces:
 
-1. **Banking backend (FastAPI, `:8000`)** — the user-facing API: auth, banks,
+1. **Banking backend (FastAPI, `:8000`)** --- the user-facing API: auth, banks,
    accounts, payments by account number, admin, provisioning. This is what the
    portals talk to.
-2. **Token engine (Go)** — the settlement layer (issue/transfer/redeem with ZK):
+2. **Token engine (Go)** --- the settlement layer (issue/transfer/redeem with ZK):
    issuer/auditor `:9100`/`:9000` on the CB host, and each bank's owner REST at
-   `:9200+100(k−1)` on its own VM. The backend resolves owner URLs from the
+   `:9200+100(k-1)` on its own VM. The backend resolves owner URLs from the
    owner node name (`app/owner_urls.py`); see
    `docs/token-network/06-api-contracts.md` for the engine's contracts.
 
-Interactive docs: backend `http://localhost:8000/docs` · engine `:8080`.
+Interactive docs: backend `http://localhost:8000/docs` * engine `:8080`.
 
 ---
 
@@ -3675,7 +4011,7 @@ Auth: `Authorization: Bearer <jwt>` from `POST /auth/login`.
 #### Auth
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/auth/login` | `{username, password}` → token + role (`cb_admin`/`bank_staff`/`customer`) |
+| POST | `/auth/login` | `{username, password}` -> token + role (`cb_admin`/`bank_staff`/`customer`) |
 | GET | `/auth/me` | current user info |
 
 #### Banks (cb_admin manages; bank_staff sees own)
@@ -3691,7 +4027,7 @@ Auth: `Authorization: Bearer <jwt>` from `POST /auth/login`.
 |---|---|---|
 | GET | `/accounts` | list accounts (scoped by role/bank) |
 | GET | `/accounts/balances` | batch on-ledger balances for the scoped accounts |
-| POST | `/accounts` | onboard a customer: `{full_name, username, password, kyc_level, transfer_limit}` → assigns a wallet from the bank's pool + an account number. Name is watchlist-screened (sanctions → 403; PEP/internal → `flagged` status) |
+| POST | `/accounts` | onboard a customer: `{full_name, username, password, kyc_level, transfer_limit}` -> assigns a wallet from the bank's pool + an account number. Name is watchlist-screened (sanctions -> 403; PEP/internal -> `flagged` status) |
 | GET | `/accounts/{account_number}` | account detail |
 | PATCH | `/accounts/{account_number}/status` | `active` / `flagged` / `frozen` |
 | GET | `/accounts/{account_number}/balance` | SWR balance (major units) |
@@ -3702,12 +4038,12 @@ Account numbers: `SWR-<bank code>-<8 digits>` (e.g. `SWR-001-00000001`).
 #### Payments
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/payments/transfer` | `{from_account, to_account, amount, reference}` — cross-bank settles on the ledger |
-| POST | `/payments/redeem` | `{account, amount, reference}` — requires bank `can_redeem` |
+| POST | `/payments/transfer` | `{from_account, to_account, amount, reference}` --- cross-bank settles on the ledger |
+| POST | `/payments/redeem` | `{account, amount, reference}` --- requires bank `can_redeem` |
 
 Enforced before proxying: neither bank `suspended`, sender `active`, recipient
 registered and not `frozen`, AML gates (KYC-tier per-tx cap, daily cumulative,
-daily count — **AML-COMPLIANCE.md**), watchlist screening,
+daily count --- **AML-COMPLIANCE.md**), watchlist screening,
 bank interbank/redeem limits. After the ledger confirms: large-transaction /
 velocity / structuring checks (may auto-flag).
 
@@ -3736,7 +4072,7 @@ velocity / structuring checks (may auto-flag).
 |---|---|---|
 | GET | `/admin/aml/summary` | Open alert counts by severity, flagged accounts, watchlist size, reportable threshold, live KYC-tier table |
 | GET | `/admin/aml/alerts` | List alerts; filters `status` / `severity` / `bank_code`, `limit` |
-| PATCH | `/admin/aml/alerts/{id}` | `{status: reviewed\|dismissed, note}` — records reviewer + timestamp |
+| PATCH | `/admin/aml/alerts/{id}` | `{status: reviewed\|dismissed, note}` --- records reviewer + timestamp |
 | GET | `/admin/aml/watchlist` | List watchlist entries |
 | POST | `/admin/aml/watchlist` | `{list_type: sanction\|pep\|internal, value, note}` |
 | DELETE | `/admin/aml/watchlist/{id}` | Deactivate an entry (soft delete) |
@@ -3784,7 +4120,7 @@ The complete banking system we are building toward. This is the target reference
 
 Phases:
 - **Phase 3 (P3)** = Prototype Demo (**Complete / Functional**)
-- **Phase 4 (P4)** = Comprehensive Banking System (**Planned — 6–8 weeks effort**)
+- **Phase 4 (P4)** = Comprehensive Banking System (**Planned --- 6--8 weeks effort**)
 - **Phase 5 (P5)** = Performance, Benchmarks & Hardening (**Planned**)
 - **Phase 6 (P6)** = Future Vision / Production Scale (**Vision**)
 
@@ -3838,7 +4174,7 @@ Phases:
 |---|---|---|---|
 | E1 | **Basic AML flags (demo-level)** | **P3 (Complete)** | Account status: active / flagged / frozen; backend transfer-limit check |
 | E2 | KYC/KYB onboarding workflows | P4 | Bank-staff approval; off-chain documents |
-| E3 | Transaction monitoring, sanctions/watchlist, travel rule | P4 | Enforced at Go Auditor layer — auditor signs every transaction [R13] |
+| E3 | Transaction monitoring, sanctions/watchlist, travel rule | P4 | Enforced at Go Auditor layer --- auditor signs every transaction [R13] |
 | E4 | Freeze / unfreeze / legal holds | P4 | Auditor-enforced exclusion; owner nodes refuse to spend frozen tokens |
 | E5 | Suspicious activity detection & reporting | P4 | Backend rules + auditor data |
 | E6 | Full audit trail & forensics | P4 | Auditor sees all values; ledger is append-only |
@@ -3852,7 +4188,7 @@ Phases:
 | F3 | **Identity & certificate management** | **P3 (Complete)** | Fabric CA per org + Idemix Token CA [R3] |
 | F4 | Monitoring / observability (Prometheus/Grafana) | P4 | Fabric metrics via Operations Service [R2] |
 | F5 | API gateway, OIDC auth, rate limiting | P4 | Role-based access |
-| F6 | CI/CD, backups/DR, ledger snapshots | P4–P5 | Snapshot/join [R5] |
+| F6 | CI/CD, backups/DR, ledger snapshots | P4--P5 | Snapshot/join [R5] |
 | F7 | Performance benchmarking (Caliper) | P5 | See **BENCHMARKS.md** [R15] |
 | F8 | HSM key management, production hardening | P6 | Vision |
 
@@ -3860,8 +4196,8 @@ Phases:
 
 ### Phase mapping (which phase builds which subsystem)
 
-- **Phase 3 (P3 - Complete):** A1–A2, B1–B2, C1–C3, D1, E1, F1–F3.
-- **Phase 4 (P4 - Planned Comprehensive):** A3–A4, B3–B6, C4–C6, D2–D4, E2–E6, F4–F6.
+- **Phase 3 (P3 - Complete):** A1--A2, B1--B2, C1--C3, D1, E1, F1--F3.
+- **Phase 4 (P4 - Planned Comprehensive):** A3--A4, B3--B6, C4--C6, D2--D4, E2--E6, F4--F6.
 - **Phase 5 (P5 - Hardening & Benchmarks):** A5, F7.
 - **Phase 6 (P6 - Production Vision):** D5, F8.
 
@@ -3875,7 +4211,7 @@ This document provides the master implementation roadmap for the Sworna CBDC pla
 
 | Phase | Name | Scope & Focus | Status |
 |---|---|---|---|
-| **Phase 1** | Research & Architecture Foundation | CBDC models, cryptographic design, ADRs 0001–0011 | **Complete** |
+| **Phase 1** | Research & Architecture Foundation | CBDC models, cryptographic design, ADRs 0001--0011 | **Complete** |
 | **Phase 2** | Prototype De-risking | Token-SDK UTXO ZK validation, Idemix blind signatures | **Complete** |
 | **Phase 3** | Initial Demonstration | CB + 2 Banks, FastAPI banking backend, React portals | **Complete (Functional)** |
 | **Phase 4** | Production Systems & 5-Bank Sandbox | 3 Sovereign Systems, Admission Pipeline, 5-Bank Sandbox, SmartBFT | **In Progress / Current Focus** |
@@ -3884,7 +4220,7 @@ This document provides the master implementation roadmap for the Sworna CBDC pla
 
 ---
 
-### Phase 4 — Production Systems, Admission Governance & 5-Bank Sandbox
+### Phase 4 --- Production Systems, Admission Governance & 5-Bank Sandbox
 
 **Goal:** Transform the prototype into an institutional-grade monetary platform featuring:
 1. Formal separation of the **Three Sovereign Systems** (Commercial Banks, Regulatory Auditors, Validator Nodes).
@@ -3895,7 +4231,7 @@ This document provides the master implementation roadmap for the Sworna CBDC pla
 #### 4.1 Track A: Single-Node 5-Bank Sandbox (Immediate Target)
 * **Unified Docker Compose Stack (`compose-sandbox-5banks.yaml`):**
   * Central Bank: Orderer, CB Peer, Token CA, Issuer FSC, Auditor FSC, Backend API (`:8000`), CB Portal (`:5173`).
-  * 5 Commercial Banks (`Bank001` to `Bank005`): Each running an isolated peer, local CA, owner FSC engine, backend API (`:8001`–`:8005`), and bank portal (`:5174`–`:5178`).
+  * 5 Commercial Banks (`Bank001` to `Bank005`): Each running an isolated peer, local CA, owner FSC engine, backend API (`:8001`--`:8005`), and bank portal (`:5174`--`:5178`).
 * **Automated Bootstrap Script (`./scripts/sandbox-5banks.sh`):**
   * One-command lifecycle: `up`, `down`, `test`, `mint-demo`.
   * Pre-configured container bridge networking with zero `/etc/hosts` editing and zero SSH requirements.
@@ -3936,7 +4272,7 @@ This document provides the master implementation roadmap for the Sworna CBDC pla
 
 ---
 
-### Phase 5 — Enterprise Security, Key Custody & Hardening
+### Phase 5 --- Enterprise Security, Key Custody & Hardening
 
 | Subsystem | Scope & Key Deliverables | Complexity |
 |---|---|---|
@@ -3948,7 +4284,7 @@ This document provides the master implementation roadmap for the Sworna CBDC pla
 
 ---
 
-### Phase 6 — Sovereign Interoperability & National Rollout
+### Phase 6 --- Sovereign Interoperability & National Rollout
 
 - **ISO 20022 Financial Messaging:** Bridge core banking systems to CBDC via `pacs.008` (credit transfers) and `camt.053` (statements).
 - **RTGS Interoperability:** Real-Time Gross Settlement synchronization for automated reserve vault funding.
@@ -3969,9 +4305,9 @@ Quantify the Sworna network's throughput and latency on the real lab deployment,
 
 ### 2. Tooling
 
-- **Hyperledger Caliper** — benchmark framework measuring success rate, transaction/read throughput, transaction/read latency (min/max/avg), and resource consumption (CPU, memory, network IO) for Fabric [R15].
+- **Hyperledger Caliper** --- benchmark framework measuring success rate, transaction/read throughput, transaction/read latency (min/max/avg), and resource consumption (CPU, memory, network IO) for Fabric [R15].
 - Metrics definitions follow the PSWG blockchain performance metrics white paper [R15].
-- Note: Caliper currently targets the Fabric v2.x Gateway SDK path — compatibility with the v3.x token-sdk services must be verified during setup [R15].
+- Note: Caliper currently targets the Fabric v2.x Gateway SDK path --- compatibility with the v3.x token-sdk services must be verified during setup [R15].
 
 ### 3. Benchmark scenarios
 
@@ -3985,13 +4321,13 @@ Quantify the Sworna network's throughput and latency on the real lab deployment,
 ### 4. Metrics
 
 - TPS (committed transactions per second), success rate.
-- Latency p50 / p95 / p99 for submit→commit.
+- Latency p50 / p95 / p99 for submit->commit.
 - Resource usage per component (orderer, peer, CouchDB, token services).
 
 ### 5. Tuning targets (Fabric v3.1) [R1]
 
 - Block size / `BatchTimeout`; `RequestBatch*` parameters (BFT in Phase 4) [R2].
-- Chaincode write batching (`chaincode.runtimeParams.useWriteBatch`) and read batching (`GetMultipleStates` / `GetMultiplePrivateData`) — Fabric v3.1 features [R1].
+- Chaincode write batching (`chaincode.runtimeParams.useWriteBatch`) and read batching (`GetMultipleStates` / `GetMultiplePrivateData`) --- Fabric v3.1 features [R1].
 - CouchDB index design for state queries; gossip/fanout settings; gateway settings.
 
 ### 6. Fabric-X evaluation track
@@ -4001,7 +4337,7 @@ Quantify the Sworna network's throughput and latency on the real lab deployment,
 **Plan**
 
 1. Run the Fabric-X samples (UTXO token application) [R16] using the Ansible-based deployment [R17].
-2. Benchmark the same scenarios from §3 against classic Fabric.
+2. Benchmark the same scenarios from Section 3 against classic Fabric.
 3. Record the programming-model difference: Fabric-X replaces chaincode with peer-to-peer negotiation protocols built on Fabric Smart Client / Token SDK [R8].
 4. Produce a comparison table and a go/no-go ADR (ADR-0013 candidate).
 
@@ -4022,9 +4358,9 @@ Quantify the Sworna network's throughput and latency on the real lab deployment,
 
 > *Source: `docs/ADRs/0001-reuse-token-sdk.md`*
 
-**Status:** Accepted — superseded **in letter** by **ADR-0010** (the sample was forked into `token-services/` rather than consumed in place); the decision to build on the Token SDK stands
+**Status:** Accepted --- superseded **in letter** by **ADR-0010** (the sample was forked into `token-services/` rather than consumed in place); the decision to build on the Token SDK stands
 **Date:** 2026-08-18
-**Applies to:** Phase 1 (docs) → Phase 3 (prototype demo)
+**Applies to:** Phase 1 (docs) -> Phase 3 (prototype demo)
 
 ### Context
 
@@ -4037,7 +4373,7 @@ Use the `fabric-samples/token-sdk` sample as the base for the token layer. Reuse
 ### Consequences
 
 **Positive:** no custom chaincode to write/audit; ZK + UTXO + auditor + REST + explorer work out of the box; fastest path to a working demo.
-**Negative/risks:** the sample is version-sensitive and under active development — exact commit hashes must be pinned (README); it assumes a single-channel test-network-style topology (see ADR-0002); deeper banking features (interest, programmability) may eventually require custom chaincode or auditor-layer logic (Phase 4).
+**Negative/risks:** the sample is version-sensitive and under active development --- exact commit hashes must be pinned (README); it assumes a single-channel test-network-style topology (see ADR-0002); deeper banking features (interest, programmability) may eventually require custom chaincode or auditor-layer logic (Phase 4).
 
 ### References
 
@@ -4080,13 +4416,13 @@ Phase 3 uses a single `settlement` channel on which all three organizations (cen
 
 **Status:** Accepted
 **Date:** 2026-08-18
-**Applies to:** Phase 3 → Phase 4
+**Applies to:** Phase 3 -> Phase 4
 
 ### Context
 
 Fabric v3.0 introduced a Byzantine Fault Tolerant (BFT) ordering service (SmartBFT) that tolerates malicious behavior in up to (but not including) one third of orderers [R1][R11]. BFT requires channel capability **V3_0** and a cluster of **4 consenters** configured via `ConsenterMapping`, with nodes identified by enrollment certificates [R1][R2]. The token-sdk sample and the standard test network use single-node Raft [R3][R13]. For a 2-week prototype, Raft is the most reliable and best-documented option.
 
-Note: ZK proofs (ADR-0006) are chaincode-side and orthogonal to the ordering service — ZK works identically under Raft and SmartBFT.
+Note: ZK proofs (ADR-0006) are chaincode-side and orthogonal to the ordering service --- ZK works identically under Raft and SmartBFT.
 
 ### Decision
 
@@ -4101,7 +4437,7 @@ Phase 3 uses a 3-node **Raft** ordering cluster. Phase 4 migrates to **SmartBFT*
 
 - Fabric "What's new" (v3.0 SmartBFT, V3_0 capabilities): https://hyperledger-fabric.readthedocs.io/en/latest/whatsnew.html [R1]
 - BFT ordering service configuration: https://hyperledger-fabric.readthedocs.io/en/latest/bft_configuration.html [R2]
-- Test network BFT flag (`network.sh up -bft` → 4 orderers): https://hyperledger-fabric.readthedocs.io/en/latest/test_network.html [R3]
+- Test network BFT flag (`network.sh up -bft` -> 4 orderers): https://hyperledger-fabric.readthedocs.io/en/latest/test_network.html [R3]
 - SmartBFT paper: https://arxiv.org/abs/2107.06922 [R11]
 
 \newpage
@@ -4116,7 +4452,7 @@ Phase 3 uses a 3-node **Raft** ordering cluster. Phase 4 migrates to **SmartBFT*
 
 ### Context
 
-The token-sdk model has three layer-2 roles: **issuer** (mints/creates tokens), **owner** (holds wallets and transfers), and **auditor** (validates and signs every transaction; sees all amounts and parties) [R13]. In a real CBDC, only the central bank may create currency, and the central bank has supervisory/AML authority over all transactions — mirrored by the audit function in the BSP Project Agila design and the global two-tier CBDC model [R18][R19][R20][R21].
+The token-sdk model has three layer-2 roles: **issuer** (mints/creates tokens), **owner** (holds wallets and transfers), and **auditor** (validates and signs every transaction; sees all amounts and parties) [R13]. In a real CBDC, only the central bank may create currency, and the central bank has supervisory/AML authority over all transactions --- mirrored by the audit function in the BSP Project Agila design and the global two-tier CBDC model [R18][R19][R20][R21].
 
 ### Decision
 
@@ -4125,7 +4461,7 @@ The central bank operates both the **issuer node** and the **auditor node**. Com
 ### Consequences
 
 **Positive:** matches the real-world role of a central bank; central bank has full oversight via the auditor; no separate compliance organization needed for the prototype.
-**Negative/risks:** central bank becomes a single point of trust for supervision — acceptable for a prototype; the auditor is a bottleneck by design (every transaction must be signed), so its throughput is a Phase-5 benchmark target.
+**Negative/risks:** central bank becomes a single point of trust for supervision --- acceptable for a prototype; the auditor is a bottleneck by design (every transaction must be signed), so its throughput is a Phase-5 benchmark target.
 
 ### References
 
@@ -4139,17 +4475,17 @@ The central bank operates both the **issuer node** and the **auditor node**. Com
 
 > *Source: `docs/ADRs/0005-python-offchain-only.md`*
 
-**Status:** Accepted — refined by **ADR-0010** (Python keeps owning all business logic; the Go sample was forked, not replaced by Python)
+**Status:** Accepted --- refined by **ADR-0010** (Python keeps owning all business logic; the Go sample was forked, not replaced by Python)
 **Date:** 2026-08-18
 **Applies to:** all phases
 
 ### Context
 
-The team is most comfortable in Python, but Hyperledger Fabric supports chaincode in **Go, Node.js, and Java only** — Python has no supported chaincode shim [R4]. Likewise, the Fabric Gateway client APIs are available only for Go, Node, and Java; there is no official Python gateway SDK [R14].
+The team is most comfortable in Python, but Hyperledger Fabric supports chaincode in **Go, Node.js, and Java only** --- Python has no supported chaincode shim [R4]. Likewise, the Fabric Gateway client APIs are available only for Go, Node, and Java; there is no official Python gateway SDK [R14].
 
 ### Decision
 
-- On-chain code (chaincode) is **Go** — in Phase 3 this is the prebuilt token-sdk chaincode, requiring ~zero custom Go (ADR-0001).
+- On-chain code (chaincode) is **Go** --- in Phase 3 this is the prebuilt token-sdk chaincode, requiring ~zero custom Go (ADR-0001).
 - The layer-2 token services (issuer/auditor/owner) are the sample's Go binaries, run as-is [R13].
 - All banking/back-office/UI logic is **Python (FastAPI)** and **React**, calling the token services over their documented REST APIs.
 - REST is the language boundary: Python never talks gRPC directly to Fabric.
@@ -4188,7 +4524,7 @@ Represent SWR as **UTXO tokens** protected by **Zero-Knowledge Proofs**, using t
 ### Consequences
 
 **Positive:** strong privacy-by-default; UTXO change-splitting; auditors retain oversight; matches token-sdk capabilities with zero custom cryptography.
-**Negative/risks:** ZK proofs add computational overhead (benchmarked in Phase 5); UTXO model is more complex to reason about than simple account balances; privacy properties rely on the dlog scheme parameters generated by `tokengen` — regenerating them invalidates existing tokens [R13].
+**Negative/risks:** ZK proofs add computational overhead (benchmarked in Phase 5); UTXO model is more complex to reason about than simple account balances; privacy properties rely on the dlog scheme parameters generated by `tokengen` --- regenerating them invalidates existing tokens [R13].
 
 ### References
 
@@ -4201,7 +4537,7 @@ Represent SWR as **UTXO tokens** protected by **Zero-Knowledge Proofs**, using t
 
 > *Source: `docs/ADRs/0007-couchdb.md`*
 
-**Status:** Proposed — **not yet implemented** (as of Phase 3 the peers run LevelDB; `network/compose/docker/peercfg/core.yaml` sets `stateDatabase: goleveldb`)
+**Status:** Proposed --- **not yet implemented** (as of Phase 3 the peers run LevelDB; `network/compose/docker/peercfg/core.yaml` sets `stateDatabase: goleveldb`)
 **Date:** 2026-08-18
 **Applies to:** all phases
 
@@ -4216,7 +4552,7 @@ Use **CouchDB** as the peer state database for all peers.
 ### Consequences
 
 **Positive:** rich JSON queries and indexes for reporting/monitoring; better fit for the banking/admin console.
-**Negative/risks:** higher memory footprint on the lab machines (8–16 GB); mitigated by capping container memory. LevelDB remains a documented fallback for very constrained hosts.
+**Negative/risks:** higher memory footprint on the lab machines (8--16 GB); mitigated by capping container memory. LevelDB remains a documented fallback for very constrained hosts.
 
 ### References
 
@@ -4238,7 +4574,7 @@ CBDC deployments are either **one-tier** (central bank holds accounts for all en
 
 ### Decision
 
-Adopt a **two-tier hybrid** model: Tier 1 — central bank issues/redeems SWR with commercial banks and supports interbank (wholesale) settlement; Tier 2 — commercial banks serve retail customers through owner nodes and wallets. Both tiers run on the same Fabric network.
+Adopt a **two-tier hybrid** model: Tier 1 --- central bank issues/redeems SWR with commercial banks and supports interbank (wholesale) settlement; Tier 2 --- commercial banks serve retail customers through owner nodes and wallets. Both tiers run on the same Fabric network.
 
 ### Consequences
 
@@ -4262,7 +4598,7 @@ Adopt a **two-tier hybrid** model: Tier 1 — central bank issues/redeems SWR wi
 
 ### Context
 
-The prototype needs a concrete currency definition for the token layer. The concept currency is the Nepali rupee; the user specified a token code **SWR**, symbol **रू**, and **2 decimal places** (matching the paisa convention of the NPR).
+The prototype needs a concrete currency definition for the token layer. The concept currency is the Nepali rupee; the user specified a token code **SWR**, symbol **Rs**, and **2 decimal places** (matching the paisa convention of the NPR).
 
 ### Decision
 
@@ -4272,7 +4608,7 @@ Define the Sworna token as:
 |---|---|
 | Token code | `SWR` |
 | Token name | Sworna |
-| Symbol | रू (NPR rupee sign) |
+| Symbol | Rs (NPR rupee sign) |
 | Decimals | 2 (smallest unit = 0.01 SWR) |
 | Underlying concept | Nepali rupee |
 
@@ -4295,12 +4631,12 @@ This is configured as the token type in the token-sdk services and used consiste
 
 **Status:** Accepted
 **Date:** 2026-08-22
-**Applies to:** Phase 3 (prototype demo) — replaces the letter of ADR-0001/0005
+**Applies to:** Phase 3 (prototype demo) --- replaces the letter of ADR-0001/0005
 
 ### Context
 
 Phase 2 de-risking proved the token-sdk stack works on Fabric v3.1.5, but also
-proved two things: (1) the sample is version-sensitive — it would not build on
+proved two things: (1) the sample is version-sensitive --- it would not build on
 current toolchains until we pinned `quic-go v0.38.1`, `gnark-crypto v0.9.1`,
 `qpack v0.4.0`, `go 1.24` and `golang:1.24`; and (2) the team decided the core
 system should be **owned by us** rather than consumed as a live sample checkout,
@@ -4318,7 +4654,7 @@ ZK scheme from scratch is a multi-month crypto project with severe bug risk.
    Bake in the build fixes, pin all versions, wire them to our 3-org network
    (`settlement` channel; issuer/auditor on the CB peer, owner1 on banka, owner2
    on bankb).
-3. **Python (FastAPI) owns all business logic** — the banking core, wallets,
+3. **Python (FastAPI) owns all business logic** --- the banking core, wallets,
    AML-lite, admin, and the API. Go is confined to the engine + the (unchanged,
    upstream) chaincode.
 4. **Drop the upstream explorer** (v3-incompatible) in favor of a custom ledger
@@ -4329,14 +4665,14 @@ ZK scheme from scratch is a multi-month crypto project with severe bug risk.
 **Positive:** real, audited ZK privacy in v1; a fully Python-owned banking core;
 the engine is reproducible and version-pinned; no dependence on a live
 `fabric-samples` checkout.
-**Negative/risks:** we still depend on the SDK's crypto (accepted — it is the
+**Negative/risks:** we still depend on the SDK's crypto (accepted --- it is the
 technology, not "the sample"); the engine's Go surface needs a Go-literate
 maintainer for upgrades; upgrading the SDK later may require re-applying build
 pins (documented in `docs/token-network/05`).
 
 ### References
 
-- Phase-2 de-risking report: README §Phase 2
+- Phase-2 de-risking report: README Section Phase 2
 - Research log: docs/token-network/07-research-log.md
 - Engine deep-dive: docs/token-network/05-engine-deep-dive.md
 
@@ -4354,18 +4690,18 @@ pins (documented in `docs/token-network/05`).
 
 The on-ledger privacy model hides amounts and parties from everyone except
 the CB auditor, and the token chaincode validates *cryptographic* validity
-only — it has no concept of customers, KYC tiers, names or limits (that data
+only --- it has no concept of customers, KYC tiers, names or limits (that data
 lives solely in the off-chain registries, which is what makes the privacy
 guarantees possible). Regulatory controls therefore had to be placed
 somewhere:
 
-1. **In the chaincode** — requires leaking identity/limit data on-chain and
+1. **In the chaincode** --- requires leaking identity/limit data on-chain and
    writing custom chaincode (rejected in ADR-0001/0010), and would defeat the
    zkatdlog privacy model.
-2. **In the banking backend** — the layer that already owns accounts, KYC
+2. **In the banking backend** --- the layer that already owns accounts, KYC
    levels, statuses and bank permissions, and which every payment must pass
    through anyway.
-3. **Auditor-side only** — detect but not prevent; the auditor gate already
+3. **Auditor-side only** --- detect but not prevent; the auditor gate already
    sees everything post hoc, but velocity/limit *prevention* belongs where
    the payment request enters.
 
@@ -4375,7 +4711,7 @@ AML is a **rule engine in the FastAPI banking layer** (`backend/app/aml.py`):
 
 - Pre-transaction gates: KYC-tier per-transaction cap (min of account limit
   and tier cap), daily cumulative cap, daily count cap, watchlist screening
-  (sanctions → refuse; PEP/internal → alert).
+  (sanctions -> refuse; PEP/internal -> alert).
 - Post-transaction rules on the off-chain tx mirror: large-transaction
   alerts, velocity breach, structuring detection; both high-severity rules
   auto-flag the account (flagged accounts cannot send until staff reset).
@@ -4391,16 +4727,16 @@ transaction: nothing commits without the CB seeing it.
 (`backend/tests/test_aml.py`, no ledger needed); thresholds configurable via
 env; consistent with the compartmentalization that enables privacy.
 
-**Negative/risks:** rules bind only requests through the backend — a caller
+**Negative/risks:** rules bind only requests through the backend --- a caller
 with direct network access to an owner node bypasses them (mitigated by the
 auditor gate and by the topology restrictions in
-**SECURITY-MODEL.md** §5.1); daily windows are UTC-day
+**SECURITY-MODEL.md** Section 5.1); daily windows are UTC-day
 based, not rolling 24 h for the cumulative cap.
 
 ### References
 
-- docs/AML-COMPLIANCE.md — rule catalogue, thresholds, API, demo script
-- docs/token-network/03-utxo-zk-model.md — why identity data is off-chain
+- docs/AML-COMPLIANCE.md --- rule catalogue, thresholds, API, demo script
+- docs/token-network/03-utxo-zk-model.md --- why identity data is off-chain
 - ADR-0004 (CB is issuer and auditor), ADR-0008 (two-tier model)
 
 \newpage
@@ -4527,7 +4863,7 @@ In previous iterations of the Sworna CBDC stack:
 1. **100% Dockerized:** All components (Fabric orderer/peers, CAs, Token engines, FastAPI backends, and React web portals) run exclusively in Docker containers.
 2. **Network Agnostic & Zero-SSH:** Works seamlessly over Tailscale, lab LANs, or public WANs. No SSH keys or remote shell access between institutions/VMs.
 3. **Sovereign Central Bank Channel Governance:** The Central Bank can admit any number of banks dynamically without needing existing banks to co-sign or be reachable over SSH.
-4. **Transparent Credential Streaming:** Idemix wallet keys and TLS certificates are transferred automatically over secure HTTP APIs—eliminating manual bundle files.
+4. **Transparent Credential Streaming:** Idemix wallet keys and TLS certificates are transferred automatically over secure HTTP APIs---eliminating manual bundle files.
 5. **Two-Stage or Zero-Touch Admission:** Supports both an interactive 1-click **"Approve & Admit"** UI in the Central Bank Portal (for educational workshops) and an automated `--auto-admit` flag.
 
 ---
@@ -4535,31 +4871,31 @@ In previous iterations of the Sworna CBDC stack:
 ### 2. Architecture & Networking
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ CENTRAL BANK VM (Docker: host networking)                                   │
-│ • Orderer (:7050), CB Peer0 (:7051), Token CA (:27054)                      │
-│ • Issuer FSC (:9100/9101), Auditor FSC (:9000/9001)                         │
-│ • CB Backend API (:8100) + Central Bank Web Portal (:5273)                  │
-│                                                                             │
-│  [POST /api/v1/onboarding/apply] ◄────────────── (1) Submit Public Org MSP  │
-│  [Auto-Admit OR 1-Click UI]       ────────────── (2) Channel Delta & Mint   │
-│  [GET /api/v1/onboarding/{code}/credentials] ◄── (3) Stream Keys & Certs    │
-└─────────────────────────────────────────────────────────────────────────────┘
-                               ▲
++-----------------------------------------------------------------------------+
+| CENTRAL BANK VM (Docker: host networking)                                   |
+| * Orderer (:7050), CB Peer0 (:7051), Token CA (:27054)                      |
+| * Issuer FSC (:9100/9101), Auditor FSC (:9000/9001)                         |
+| * CB Backend API (:8100) + Central Bank Web Portal (:5273)                  |
+|                                                                             |
+|  [POST /api/v1/onboarding/apply] <-------------- (1) Submit Public Org MSP  |
+|  [Auto-Admit OR 1-Click UI]       -------------- (2) Channel Delta & Mint   |
+|  [GET /api/v1/onboarding/{code}/credentials] <-- (3) Stream Keys & Certs    |
++-----------------------------------------------------------------------------+
+                               ^
                    Any Network (Tailscale / LAN)
-                               ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ COMMERCIAL BANK VM (Docker: host networking)                                │
-│ Command: ./bin/sworna-bank up --code <00k> --cb-host <CB_IP>                │
-│                                                                             │
-│ 1. Auto-detects routable IP (Tailscale 100.x.y.z or local LAN)               │
-│ 2. Spawns Bank CA container -> Enrolls local Bank{k}MSP keys                │
-│ 3. Submits public org definition (JSON) to CB API                           │
-│ 4. Polls CB API -> Receives credentials (Idemix wallets + TLS certs)        │
-│ 5. Spawns Peer container -> Fetches genesis block & joins settlement channel│
-│ 6. Spawns CCAAS Chaincode container & FSC Owner Engine (:9200+100*(k-1))    │
-│ 7. Spawns Bank Web Portal container (:5173) -> Ready for banking            │
-└─────────────────────────────────────────────────────────────────────────────┘
+                               v
++-----------------------------------------------------------------------------+
+| COMMERCIAL BANK VM (Docker: host networking)                                |
+| Command: ./bin/sworna-bank up --code <00k> --cb-host <CB_IP>                |
+|                                                                             |
+| 1. Auto-detects routable IP (Tailscale 100.x.y.z or local LAN)               |
+| 2. Spawns Bank CA container -> Enrolls local Bank{k}MSP keys                |
+| 3. Submits public org definition (JSON) to CB API                           |
+| 4. Polls CB API -> Receives credentials (Idemix wallets + TLS certs)        |
+| 5. Spawns Peer container -> Fetches genesis block & joins settlement channel|
+| 6. Spawns CCAAS Chaincode container & FSC Owner Engine (:9200+100*(k-1))    |
+| 7. Spawns Bank Web Portal container (:5173) -> Ready for banking            |
++-----------------------------------------------------------------------------+
 ```
 
 #### Network Strategy: `network_mode: host`
@@ -4958,31 +5294,31 @@ In previous iterations, distributed deployment between the Central Bank and Comm
 
 ```
                       [ INTERNET / ANY BROWSER ]
-                                  │ HTTPS (443)
-                                  ▼
+                                  | HTTPS (443)
+                                  v
            [ LAYER 1: Ingress Gateway on Central Bank VM ]
            Cloudflare Tunnel / Tailscale Funnel / Nginx Proxy
-            • https://cbdc.example.com        → Central Bank Portal (:5273)
-            • https://cbdc.example.com/b/001  → Bank 1 Portal
-            • https://cbdc.example.com/b/002  → Bank 2 Portal
-            • https://cbdc.example.com/api    → Central Bank API (:8100)
-                                  │
-  ════════════════════════════════╪════════════════════════════════════
+            * https://cbdc.example.com        -> Central Bank Portal (:5273)
+            * https://cbdc.example.com/b/001  -> Bank 1 Portal
+            * https://cbdc.example.com/b/002  -> Bank 2 Portal
+            * https://cbdc.example.com/api    -> Central Bank API (:8100)
+                                  |
+  ================================+====================================
     LAYER 2: Tailscale Mesh (Private Transport & Service Discovery)
-  ════════════════════════════════╪════════════════════════════════════
-                                  │
-          ┌───────────────────────┴───────────────────────┐
-          ▼                                               ▼
+  ================================+====================================
+                                  |
+          +-----------------------+-----------------------+
+          v                                               v
  [ Central Bank VM ]                            [ Bank VM 1..N ]
   Host: centralcbdc.ts.net                       Host: bank001.ts.net ...
   (100% Docker: network_mode: host)              (100% Docker: network_mode: host)
-   • Orderer (:7050)                              • Bank Peer (:9051 + 2000(k-1))
-   • CB Peer (:7051)                              • Bank CA (:20054 + k)
-   • Token CA (:27054)                            • CCaaS Token Chaincode (:9999)
-   • Issuer FSC (:9100 / :9101 P2P)               • FSC Owner Node (:9200 + 100(k-1))
-   • Auditor FSC (:9000 / :9001 P2P)              • Local Bank Portal (:5173)
-   • CB Backend API (:8100)
-   • CB Web Portal (:5273)
+   * Orderer (:7050)                              * Bank Peer (:9051 + 2000(k-1))
+   * CB Peer (:7051)                              * Bank CA (:20054 + k)
+   * Token CA (:27054)                            * CCaaS Token Chaincode (:9999)
+   * Issuer FSC (:9100 / :9101 P2P)               * FSC Owner Node (:9200 + 100(k-1))
+   * Auditor FSC (:9000 / :9001 P2P)              * Local Bank Portal (:5173)
+   * CB Backend API (:8100)
+   * CB Web Portal (:5273)
 ```
 
 #### Protocol & Port Allocation Matrix
@@ -5030,12 +5366,12 @@ Previously, `pool_size` was fixed at 10. When 10 accounts were registered, `len(
 
 #### The Solution: Background Auto-Replenishment
 ```
-[ Customer Registers ] ──► [ POST /api/v1/accounts ]
-                                    │
+[ Customer Registers ] --> [ POST /api/v1/accounts ]
+                                    |
                        Is free_pool < THRESHOLD (5)?
-                                    ├─── Yes ──► [ Async Background Worker ]
-                                    │                     │
-                                    ▼            Calls Token CA (:27054)
+                                    +--- Yes --> [ Async Background Worker ]
+                                    |                     |
+                                    v            Calls Token CA (:27054)
                       [ Assign Wallet & Return ]  Mints Batch of 25 Wallets
                                                  Appends to Bank Free Pool
 ```
@@ -5079,10 +5415,10 @@ This file is the handoff point: **read this before touching anything.**
 
 | Node | Address | Access | Notes |
 |---|---|---|---|
-| Workstation (repo) | `/run/media/sapiens/Development/CBDC` | — | git remote `sapienskid/sworna-cbdc`, branch `main` |
-| Central Bank `centralCBDC` | `100.72.112.29` (LAN 192.168.19.69) | `ssh sapiens@…` key auth works; **sudo password `sabin`** (the plan's `sapiens` is wrong) | repo at `/home/sapiens/sworna-cbdc`; user in `docker` group |
-| Bank 2 `bankpt` | `100.111.120.73` | password `bankpt`, user `bankpt`; **no sshpass on workstation** — use askpass helper (below) | repo at `/home/bankpt/sworna-cbdc` |
-| Bank 1 `bankpp` | `100.72.65.13` (LAN 192.168.19.52) | **BLOCKED** — Tailscale SSH policy refuses (node shared from `clashroyale11288@` tailnet; cannot edit ACL from our tailnet), LAN port 22 firewalled from workstation *and* CB host. Console password `shubheeksha` (user probably `sapiens`) | all service ports closed (9200 etc.) — whole stack down |
+| Workstation (repo) | `/run/media/sapiens/Development/CBDC` | --- | git remote `sapienskid/sworna-cbdc`, branch `main` |
+| Central Bank `centralCBDC` | `100.72.112.29` (LAN 192.168.19.69) | `ssh sapiens@...` key auth works; **sudo password `sabin`** (the plan's `sapiens` is wrong) | repo at `/home/sapiens/sworna-cbdc`; user in `docker` group |
+| Bank 2 `bankpt` | `100.111.120.73` | password `bankpt`, user `bankpt`; **no sshpass on workstation** --- use askpass helper (below) | repo at `/home/bankpt/sworna-cbdc` |
+| Bank 1 `bankpp` | `100.72.65.13` (LAN 192.168.19.52) | **BLOCKED** --- Tailscale SSH policy refuses (node shared from `clashroyale11288@` tailnet; cannot edit ACL from our tailnet), LAN port 22 firewalled from workstation *and* CB host. Console password `shubheeksha` (user probably `sapiens`) | all service ports closed (9200 etc.) --- whole stack down |
 
 SSH helper for password hosts (no sshpass installed):
 
@@ -5101,20 +5437,20 @@ Bank 002 portal staff login: `bank2_admin` / `sworna-bank`.
 
 ### Phase status
 
-#### Phase 1 — CB clean-up & Dockerization: [PASS] DONE
+#### Phase 1 --- CB clean-up & Dockerization: [PASS] DONE
 - `sworna-backend`/`sworna-web` systemd units stopped, disabled, **deleted** on CB
-  (done via `docker run --privileged --pid=host alpine nsenter -t 1 …` because the
+  (done via `docker run --privileged --pid=host alpine nsenter -t 1 ...` because the
   plan's sudo password was wrong; `sabin` works for normal sudo).
 - `chown -R sapiens:sapiens /home/sapiens/sworna-cbdc`; `sworna.db` is 664.
 - Stack healthy: backend :8100 `/healthz`, web :5273 (200), token CA :27054,
   auditor :9000, issuer :9100, orderer/peer/CAs up 19h+.
 
-#### Phase 2 — Auto-replenishing wallet pool: [PASS] DONE & VERIFIED (commit `1b09f63`)
+#### Phase 2 --- Auto-replenishing wallet pool: [PASS] DONE & VERIFIED (commit `1b09f63`)
 - `backend/app/provisioning.py`: `replenish_wallet_pool()` + `assign_wallet(threshold=5, batch=25)`.
   Replenish also deletes `dist-bank-bundles/bank{code}.tar.gz` (stale-bundle fix) and
   syncs `OnboardingApplication.pool_size`.
 - `bank-docker.sh` now fetches live `POOL_SIZE` from the CB before rendering owner conf.
-- **Live proof**: bank 001 pool 10→50 wallets, 30 assigned in a loop, no errors.
+- **Live proof**: bank 001 pool 10->50 wallets, 30 assigned in a loop, no errors.
 
 **Gotchas found on the way (both fixed on CB host, not in git):**
 1. Stale token-CA admin enrollment (`token-services/.ca-client/msp`, from Aug 22, CA
@@ -5127,45 +5463,45 @@ Bank 002 portal staff login: `bank2_admin` / `sworna-bank`.
    in a Python shell on CB + deleting the stale bundle + re-running
    `./scripts/bank-docker.sh up 002 100.72.112.29 100.111.120.73` on bankpt.
 
-#### Phase 3 — Tailscale discovery: [PASS] DONE (commit `1b09f63`)
-- `bank-docker.sh` MY_HOST detection order: Tailscale MagicDNS name → `tailscale ip -4`
-  → route-src → default route → `hostname -I`.
+#### Phase 3 --- Tailscale discovery: [PASS] DONE (commit `1b09f63`)
+- `bank-docker.sh` MY_HOST detection order: Tailscale MagicDNS name -> `tailscale ip -4`
+  -> route-src -> default route -> `hostname -I`.
 
-#### Phase 4 — Bank 2 join: [PASS] DONE (with 2 extra bug fixes)
+#### Phase 4 --- Bank 2 join: [PASS] DONE (with 2 extra bug fixes)
 - bankpt cleaned (killed stale `uvicorn :8000`, `npm run dev`/vite/esbuild; there were
-  no stale docker containers). Self-kill trap: use `pkill -9 -f "[u]vicorn …"` bracket
+  no stale docker containers). Self-kill trap: use `pkill -9 -f "[u]vicorn ..."` bracket
   patterns or pkill kills the ssh remote shell itself.
 - Join re-run; bank 002 live: web :5173 `200`, owner2 :9300 `/healthz` ok,
   `peer0.bank2` + `ca_bank2` up.
 - **Fix committed `5e1c951`**: in bank mode `gen-net-overrides.py` mapped *every*
-  `owner{k}`/`peer0.bank{k}` to the CB IP when per-owner env was unset — including the
+  `owner{k}`/`peer0.bank{k}` to the CB IP when per-owner env was unset --- including the
   bank's own peer (delivery conn refused). `bank-docker.sh` now exports
   `SWORNA_OWNER_<SELF>_HOST=$MY_HOST` and per-bank hosts from the CB
   `/onboarding/applications` registry.
 - **Manual fix on CB host (not scripted yet)**: issuer/auditor confs had been rendered
-  before owner certs existed → resolvers contained *only* the auditor. Re-rendered with
+  before owner certs existed -> resolvers contained *only* the auditor. Re-rendered with
   `SWORNA_OWNERS="owner1 owner2"` and **`set -a; source network/bank-hosts.env; set +a`**
-  (plain `source` does NOT export → render falls back to 127.0.0.1 — classic trap),
+  (plain `source` does NOT export -> render falls back to 127.0.0.1 --- classic trap),
   regenerated `token-services/docker-compose.net.yaml`, recreated issuer+auditor.
-  → **TODO for next agent: fold this re-render into `bank-docker.sh`/onboarding approve
+  -> **TODO for next agent: fold this re-render into `bank-docker.sh`/onboarding approve
   path so adding bank N updates the CB issuer/auditor confs automatically.**
 
-#### Phase 5 — Bank 1: [BLOCKED] BLOCKED (see access table). Owner1 :9200 down with the whole stack.
+#### Phase 5 --- Bank 1: [BLOCKED] BLOCKED (see access table). Owner1 :9200 down with the whole stack.
 
-#### Phase 6 — E2E: [PARTIAL] IN PROGRESS — one root cause left
-Current failure: CB mint → `502 token service error: can't issue tokens`. Chain fixed so far:
+#### Phase 6 --- E2E: [PARTIAL] IN PROGRESS --- one root cause left
+Current failure: CB mint -> `502 token service error: can't issue tokens`. Chain fixed so far:
 
-1. ~~issuer conf had no owner resolvers~~ → fixed (re-render, above).
+1. ~~issuer conf had no owner resolvers~~ -> fixed (re-render, above).
 2. ~~FSC v0.3.0 `P2PNode.sendTo` only programs the libp2p peerstore when the endpoint
    address starts with `/ip4/`; resolver confs carry `host:port`, so every cross-VM dial
-   failed `no addresses` (and `/ip4/` form fails `AddressToEndpoint` instead — the
+   failed `no addresses` (and `/ip4/` form fails `AddressToEndpoint` instead --- the
    v0.3.0 code is broken both ways; DHT is client-mode so it can't rescue).~~
-   **Fixed by build-time Dockerfile patch** (commits `4be19b6`→`3b68829`→`953c21b`):
+   **Fixed by build-time Dockerfile patch** (commits `4be19b6`->`3b68829`->`953c21b`):
    line-addressed `sed -i -e '15d' -e '192s/.*/\tif len(address) != 0 {/'` on
    `fabric-smart-client@v0.3.0/platform/view/services/comm/p2p.go`
    (line 192 = the `strings.HasPrefix` condition; line 15 = `"strings"` import which
-   becomes unused → compile error). Pattern-based sed did NOT match in the docker build
-   env — don't retry it, line numbers are pinned by go.sum.
+   becomes unused -> compile error). Pattern-based sed did NOT match in the docker build
+   env --- don't retry it, line numbers are pinned by go.sum.
    [WARN] Only the **issuer** image is rebuilt on CB. **Auditor + bank owner images still
    need `--build`** (owner2 as responder also dials out for audit).
 3. [PASS] Patch confirmed working: issuer now dials owner2 (`reprogram address` in logs, P2P OK).
@@ -5174,43 +5510,43 @@ Current failure: CB mint → `502 token service error: can't issue tokens`. Chai
    `[AnonymousIdentity] cannot find match for string [pool_002_w1]`,
    `identifier for [pool_002_w1] is [<empty>,pool_002_w1]`,
    `no wallet found for [<empty>] at [pool_002_w1]`.
-   The idemix owner wallets are **never registered at startup** — no "Load Idemix
-   Wallets" log ever appears; only `Load x509 Wallets: [[]]` (×6). Conf
+   The idemix owner wallets are **never registered at startup** --- no "Load Idemix
+   Wallets" log ever appears; only `Load x509 Wallets: [[]]` (x6). Conf
    (`token-services/owner/conf/owner2/core.yaml`, mounted at `/conf`) looks correct:
    `token.tms.mytms.{network: mynetwork, channel: settlement, namespace: tokenchaincode,
-   driver: zkatdlog, wallets.owners: [pool_002_w1..w10 idemix, paths /var/fsc/keys/owner2/wallet/…/msp]}`
-   and the key files (SignerConfig, IssuerPublicKey…) are inside the container.
-   Source dive so far: `token/core/identity/msp/idemix/lm.go` (v0.3.0) —
+   driver: zkatdlog, wallets.owners: [pool_002_w1..w10 idemix, paths /var/fsc/keys/owner2/wallet/.../msp]}`
+   and the key files (SignerConfig, IssuerPublicKey...) are inside the container.
+   Source dive so far: `token/core/identity/msp/idemix/lm.go` (v0.3.0) ---
    `NewIdemixWallet` passes conf identities into `idemix.NewLocalMembership(...)`; the
    x509 variant has an explicit `lm.Load(identities)` call, the idemix one receives them
    in the constructor. **Next: find why idemix registration doesn't run/produce entries**
-   — check `NewLocalMembership` in `token/core/identity/msp/idemix/lm.go` (does it call
+   --- check `NewLocalMembership` in `token/core/identity/msp/idemix/lm.go` (does it call
    registerIdentity at construction?), check the zkatdlog driver's wallet factory
-   selection (`token/core/zkatdlog/…` — which role/wallet-type combos map to idemix),
+   selection (`token/core/zkatdlog/...` --- which role/wallet-type combos map to idemix),
    and check `fsc` `token.tms.*` parsing (`token/core/config`) for a nesting/`Enabled`
    flag mismatch. Also try `docker exec token-services-owner2 ls /var/fsc/keys/owner2/wallet`
    vs the conf path, and check whether owner1's old (working?) conf from git history
-   differs structurally — e.g. `git log -p token-services/owner/conf/core.yaml.tpl`.
+   differs structurally --- e.g. `git log -p token-services/owner/conf/core.yaml.tpl`.
    NOTE: mint to bank 001 never succeeded in this session either (same class of error
-   before the P2P fix), so this may never have worked end-to-end distributed — treat
+   before the P2P fix), so this may never have worked end-to-end distributed --- treat
    "it worked before on single host" as unverified.
 
 E2E test itself (`bin/sworna test e2e`) additionally hardcodes `localhost` owner ports
-and transfers to bank "003" — needs rework for the distributed topology
+and transfers to bank "003" --- needs rework for the distributed topology
 (`cli/sworna/test/e2e.py`, `cli/sworna/core/{config,api_client}.py`) or run manual curls:
 mint via `POST /admin/mint`, balance via owner REST
 `GET http://100.111.120.73:9300/api/v1/owner/accounts/{wallet}`, auditor history via
 `GET http://100.72.112.29:9000/api/v1/auditor/accounts/{wallet}/transactions`.
 
-#### Phase 7 — Ingress: [ ] NOT STARTED (plan §Phase 7 has the commands; CB host has internet).
+#### Phase 7 --- Ingress: [ ] NOT STARTED (plan Section Phase 7 has the commands; CB host has internet).
 
 ### Pushed commits (main)
 
 - `1b09f63` feat(scaling): auto-replenish wallet pool + tailscale dynamic discovery
 - `5e1c951` fix(bank): map owner/peer hostnames to correct VM IPs in bank join
-- `4be19b6` fix(fsc): patch sendTo … (pattern sed — **didn't match**, superseded)
+- `4be19b6` fix(fsc): patch sendTo ... (pattern sed --- **didn't match**, superseded)
 - `3b68829` fix(fsc): line-addressed sed (build failed: unused `strings` import)
-- `953c21b` fix(fsc): drop strings import — **current HEAD, builds OK, issuer rebuilt on CB**
+- `953c21b` fix(fsc): drop strings import --- **current HEAD, builds OK, issuer rebuilt on CB**
 
 ### Uncommitted/untracked host state (not in git)
 
@@ -5227,10 +5563,10 @@ mint via `POST /admin/mint`, balance via owner REST
 
 1. Solve the idemix wallet registration failure (Phase 6 blocker #4 above).
 2. Rebuild auditor (CB) + owner2 (bankpt) images with the Dockerfile patch
-   (`docker compose … up -d --build`), restart, re-test mint.
+   (`docker compose ... up -d --build`), restart, re-test mint.
 3. Script the CB-side issuer/auditor conf re-render into the onboarding flow.
 4. Bank 1: needs human console access or tailnet ACL fix in the `clashroyale11288`
-   account; after that `./scripts/bank-docker.sh up 001 …` style restart (keys already
+   account; after that `./scripts/bank-docker.sh up 001 ...` style restart (keys already
    exist; its peer joined the channel previously).
 5. Fix `bin/sworna test e2e` for distributed topology (bank 002, remote owner URLs).
 6. Phase 7 ingress write-up.
@@ -5249,7 +5585,7 @@ to the channel via `scripts/onboard-bank.sh`.
 | Org | MSP | Domain | Peer | Host |
 |---|---|---|---|---|
 | Central bank | `CentralBankMSP` | `centralbank.sworna.example.com` | `peer0.centralbank.sworna.example.com:7051` | CB |
-| Bank `k` | `Bank{k}MSP` | `bank{k}.sworna.example.com` | `peer0.bank{k}.sworna.example.com:9051+2000(k−1)` | bank k |
+| Bank `k` | `Bank{k}MSP` | `bank{k}.sworna.example.com` | `peer0.bank{k}.sworna.example.com:9051+2000(k-1)` | bank k |
 
 Channel: `settlement`. Orderer: `orderer.sworna.example.com:7050` (single-node
 Raft in dev; more orderers in the lab/Phase 4).
@@ -5270,14 +5606,14 @@ the repo root (see the root README, or `./scripts/install-fabric-tools.sh`).
 
 ### Layout
 
-- `configtx/` — organizations, MSPs, channel, Raft profile (`configtx.bank.yaml.tpl`
+- `configtx/` --- organizations, MSPs, channel, Raft profile (`configtx.bank.yaml.tpl`
   is rendered on bank VMs to print their org MSP JSON).
-- `organizations/` — Fabric CA registration/enrollment scripts; generated crypto
+- `organizations/` --- Fabric CA registration/enrollment scripts; generated crypto
   is gitignored (`registerEnroll-bank.sh` runs on each bank VM against its own CA).
-- `compose/` — docker compose for CAs, orderers, peers; `compose-bank-peer.yaml`
+- `compose/` --- docker compose for CAs, orderers, peers; `compose-bank-peer.yaml`
   is the parameterized per-bank CA + peer.
-- `scripts/` — channel creation, CCAAS deployment, config-update helpers.
-- Banks join via `scripts/onboard-bank.sh` (channel config update) — the old
+- `scripts/` --- channel creation, CCAAS deployment, config-update helpers.
+- Banks join via `scripts/onboard-bank.sh` (channel config update) --- the old
   `addOrg3/` flow has been removed.
 
 ### Notes
@@ -5285,7 +5621,7 @@ the repo root (see the root README, or `./scripts/install-fabric-tools.sh`).
 - `bft-config/` and the `-bft`/couch/podman/deployCC paths are retained from the
   upstream network for future phases (SmartBFT, CouchDB); we currently run
   single Raft orderer + LevelDB + chaincode-as-a-service.
-- Docs: **docs/SETUP.md** · [docs/token-network](../docs/token-network).
+- Docs: **docs/SETUP.md** * [docs/token-network](../docs/token-network).
 
 \newpage
 
@@ -5299,24 +5635,24 @@ Canonical bibliography. Every claim in this documentation set traces to one of t
 
 | ID | Source | URL |
 |---|---|---|
-| R1 | Hyperledger Fabric — "What's new" (v3.1 write/read batching, v3.0 SmartBFT + Ed25519, v2.5 LTS) | https://hyperledger-fabric.readthedocs.io/en/latest/whatsnew.html |
-| R2 | Hyperledger Fabric — "Configuring and operating a BFT ordering service" (4 consenters, V3_0 channel capability) | https://hyperledger-fabric.readthedocs.io/en/latest/bft_configuration.html |
-| R3 | Hyperledger Fabric — "Using the Fabric test network" (Raft default, `-bft` → 4 orderers, `-ca`, `-s couchdb`) | https://hyperledger-fabric.readthedocs.io/en/latest/test_network.html |
-| R4 | Hyperledger Fabric — "Writing Your First Chaincode" (supported languages: Go, Node.js, Java) | https://hyperledger-fabric.readthedocs.io/en/latest/chaincode4ade.html |
-| R5 | Hyperledger Fabric v2.5 — "What's new" (LTS release notes) | https://hyperledger-fabric.readthedocs.io/en/release-2.5/whatsnew.html |
+| R1 | Hyperledger Fabric --- "What's new" (v3.1 write/read batching, v3.0 SmartBFT + Ed25519, v2.5 LTS) | https://hyperledger-fabric.readthedocs.io/en/latest/whatsnew.html |
+| R2 | Hyperledger Fabric --- "Configuring and operating a BFT ordering service" (4 consenters, V3_0 channel capability) | https://hyperledger-fabric.readthedocs.io/en/latest/bft_configuration.html |
+| R3 | Hyperledger Fabric --- "Using the Fabric test network" (Raft default, `-bft` -> 4 orderers, `-ca`, `-s couchdb`) | https://hyperledger-fabric.readthedocs.io/en/latest/test_network.html |
+| R4 | Hyperledger Fabric --- "Writing Your First Chaincode" (supported languages: Go, Node.js, Java) | https://hyperledger-fabric.readthedocs.io/en/latest/chaincode4ade.html |
+| R5 | Hyperledger Fabric v2.5 --- "What's new" (LTS release notes) | https://hyperledger-fabric.readthedocs.io/en/release-2.5/whatsnew.html |
 | R6 | Hyperledger Fabric v3.1.5 release notes | https://github.com/hyperledger/fabric/releases/tag/v3.1.5 |
 
 ### Hyperledger / LF projects and repositories
 
 | ID | Source | URL |
 |---|---|---|
-| R7 | LF Decentralized Trust — Hyperledger Fabric project page (Fabric vs Fabric-X positioning) | https://www.lfdecentralizedtrust.org/projects/fabric |
+| R7 | LF Decentralized Trust --- Hyperledger Fabric project page (Fabric vs Fabric-X positioning) | https://www.lfdecentralizedtrust.org/projects/fabric |
 | R8 | Hyperledger Fabric-X repository (peer decomposition, Arma BFT, single-channel namespaces, 200k+ TPS CBDC benchmark) | https://github.com/hyperledger/fabric-x |
 | R9 | Fabric-X whitepaper (IACR ePrint 2023/1717) | https://eprint.iacr.org/2023/1717.pdf |
 | R10 | Arma consensus paper (arXiv 2405.16575) | https://arxiv.org/abs/2405.16575 |
 | R11 | SmartBFT consensus paper (arXiv 2107.06922) | https://arxiv.org/abs/2107.06922 |
-| R12 | Panurus (formerly Fabric Token SDK) — tokenization APIs, Fabric Smart Client | https://github.com/LFDT-Panurus/panurus |
-| R13 | fabric-samples `token-sdk` sample — REST services, UTXO, ZK proofs, auditor, tokengen | https://github.com/hyperledger/fabric-samples/tree/main/token-sdk |
+| R12 | Panurus (formerly Fabric Token SDK) --- tokenization APIs, Fabric Smart Client | https://github.com/LFDT-Panurus/panurus |
+| R13 | fabric-samples `token-sdk` sample --- REST services, UTXO, ZK proofs, auditor, tokengen | https://github.com/hyperledger/fabric-samples/tree/main/token-sdk |
 | R14 | Hyperledger Fabric Gateway (client APIs: Go, Node, Java) | https://github.com/hyperledger/fabric-gateway |
 | R15 | Hyperledger Caliper (blockchain performance benchmark framework) | https://github.com/hyperledger-caliper/caliper |
 | R16 | Fabric-X samples | https://github.com/hyperledger/fabric-x-samples |
@@ -5326,10 +5662,10 @@ Canonical bibliography. Every claim in this documentation set traces to one of t
 
 | ID | Source | URL |
 |---|---|---|
-| R18 | BSP (Philippines) selects Hyperledger Fabric for Project Agila wholesale CBDC pilot — BitPinas | https://bitpinas.com/regulation/bsp-reveals-blockchain-tapped-cbdc/ |
-| R19 | BSP picks Hyperledger Fabric for CBDC pilot — BusinessWorld | https://www.bworldonline.com/banking-finance/2023/09/08/544321/bsp-picks-technology-for-central-bank-digital-currency-pilot-run/ |
-| R20 | Linux Foundation — "Hyperledger CBDC" ebook | https://www.linuxfoundation.org/hubfs/Hyperledger_CBDC%20ebook_V2.pdf |
-| R21 | Linux Foundation webinar — "How Hyperledger Technologies Can Help Build CBDCs" | https://www.linuxfoundation.org/webinars/moving-central-bank-digital-currency |
+| R18 | BSP (Philippines) selects Hyperledger Fabric for Project Agila wholesale CBDC pilot --- BitPinas | https://bitpinas.com/regulation/bsp-reveals-blockchain-tapped-cbdc/ |
+| R19 | BSP picks Hyperledger Fabric for CBDC pilot --- BusinessWorld | https://www.bworldonline.com/banking-finance/2023/09/08/544321/bsp-picks-technology-for-central-bank-digital-currency-pilot-run/ |
+| R20 | Linux Foundation --- "Hyperledger CBDC" ebook | https://www.linuxfoundation.org/hubfs/Hyperledger_CBDC%20ebook_V2.pdf |
+| R21 | Linux Foundation webinar --- "How Hyperledger Technologies Can Help Build CBDCs" | https://www.linuxfoundation.org/webinars/moving-central-bank-digital-currency |
 | R22 | Nepal CBDC performance study on Hyperledger Fabric (queueing-theory thesis, context) | https://github.com/HritikChaudhary04/CDDC_SIMULATION |
 
 ### Key claims backing the plan
@@ -5337,64 +5673,12 @@ Canonical bibliography. Every claim in this documentation set traces to one of t
 - Fabric v3.1.x is the current release; **SmartBFT** BFT ordering and **Ed25519** arrived in v3.0; v2.5 remains the LTS [R1][R6].
 - SmartBFT requires channel capability **V3_0** and a cluster of **4 consenters** configured via `ConsenterMapping` [R1][R2].
 - The Fabric test network runs a single-node Raft orderer by default; `network.sh up -bft` starts **4 BFT orderers** (not available in Fabric v2.x) [R3].
-- Fabric chaincode is written in **Go, Node.js, or Java** — Python is not supported [R4].
-- Fabric Gateway client APIs exist for **Go, Node, and Java** only — there is no official Python gateway SDK [R14].
+- Fabric chaincode is written in **Go, Node.js, or Java** --- Python is not supported [R4].
+- Fabric Gateway client APIs exist for **Go, Node, and Java** only --- there is no official Python gateway SDK [R14].
 - The `token-sdk` sample ships a prebuilt token chaincode plus REST services for **issue / transfer / redeem / swap** using a **UTXO model with Zero-Knowledge Proofs** (zkatdlog), an **auditor** role that signs every transaction, idemix wallets, and a blockchain explorer; it is built on the standard single-channel test network and documents a path to "use another Fabric network" [R13].
 - **Fabric-X** re-architects Fabric for digital assets: decomposed peer microservices, the **Arma** BFT orderer, single channel partitioned into namespaces, and a benchmarked **UTXO-based CBDC** application exceeding **200,000 TPS** [R7][R8][R9][R10].
-- **Project Agila** (Bangko Sentral ng Pilipinas) is a wholesale CBDC pilot using Hyperledger Fabric for interbank transfers when the RTGS system (PhilPaSSplus) is unavailable — a real-world validation of Fabric for two-tier wholesale CBDC [R18][R19].
+- **Project Agila** (Bangko Sentral ng Pilipinas) is a wholesale CBDC pilot using Hyperledger Fabric for interbank transfers when the RTGS system (PhilPaSSplus) is unavailable --- a real-world validation of Fabric for two-tier wholesale CBDC [R18][R19].
 - **Hyperledger Caliper** measures TPS, latency, success rate, and resource consumption for Fabric (currently targeting the v2.x Gateway SDK path) [R15].
-
-\newpage
-
-## Documentation Index (docs README)
-
-> *Source: `docs/README.md`*
-
-Start here for anything you want to understand or operate.
-
-### Getting started
-
-| Doc | What it covers |
-|---|---|
-| **../README.md** | Project overview, quick start, deploy order |
-| **SETUP.md** | Authoritative runbook: per-VM deploy, onboarding, verification, troubleshooting |
-| **DEMO_AND_UI_GUIDE.md** | Portal URLs, credentials, UI field reference, demo script |
-| **OVERVIEW.md** | Plain-language introduction: what a CBDC is, the two-tier model |
-
-### How it works (deep dives)
-
-| Doc | What it covers |
-|---|---|
-| **ARCHITECTURE.md** | System design, topology, transaction flows, ADR cross-links |
-| **BLIND-SIGNATURES-AND-PRIVACY.md** | Blind signatures (Idemix/CL), Pedersen commitments, range proofs, the auditor gate — step by step, with code pointers |
-| **AML-COMPLIANCE.md** | The AML rule engine: KYC tiers, limits, velocity, structuring, watchlist, alerts |
-| **BACKEND-INTERNALS.md** | FastAPI layer module-by-module: roles, wallet pool, transfer flow, testing |
-| **SECURITY-MODEL.md** | Trust anchors, cryptography table, authz, honest limitations, hardening checklist |
-| **FRONTEND.md** | The three-portal React app: stack, routes, conventions |
-| [token-network/](token-network/) | 9-part series on the token engine: ZK model, chaincode params, engine internals, provisioning, distributed deployment |
-
-### Operations
-
-| Doc | What it covers |
-|---|---|
-| **DEPLOYMENT.md** | Roles-by-script, trust model, join bundles, dev→lab progression |
-| **API.md** | REST endpoint catalog (backend + engine contracts) |
-| **FULL-BANKING-SYSTEM.md** | Subsystem checklist (what exists vs planned) |
-| **PHASES.md** | Roadmap: phases, WBS, risk register |
-| **BENCHMARKS.md** | Performance methodology (stub until Phase 5) |
-
-### Decisions
-
-[ADRs/](ADRs/) — architecture decision records 0001–0011. Notable chain:
-0001 (reuse Token SDK) → 0010 (fork it into `token-services/`); 0004 (CB is
-issuer **and** auditor); 0006 (UTXO + ZK privacy); 0011 (AML off-chain rule
-engine). ADR-0007 (CouchDB) is proposed but not yet implemented — peers run
-LevelDB.
-
-### Research
-
-**REFERENCES.md** — the canonical bibliography cited as `[R#]`
-across all docs.
 
 \newpage
 

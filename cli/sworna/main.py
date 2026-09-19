@@ -57,7 +57,9 @@ def build_parser() -> argparse.ArgumentParser:
     # Docs commands
     docs_parser = subparsers.add_parser("docs", help="Documentation compilation & publication")
     docs_sub = docs_parser.add_subparsers(dest="subcommand", help="Docs actions")
-    docs_sub.add_parser("build", help="Build unified master specification, EPUB, and PDF")
+    docs_build = docs_sub.add_parser("build", help="Build unified master specification, LaTeX, EPUB, and PDF")
+    docs_build.add_argument("--tex-only", action="store_true", help="Compile only the simple standalone LaTeX (.tex) without PDF")
+    docs_build.add_argument("--no-pdf", action="store_true", help="Skip compiling PDF via XeLaTeX")
     docs_sub.add_parser("check", help="Check that all documentation sources exist and are valid")
 
     return parser
@@ -106,7 +108,7 @@ def main():
         elif args.command == "docs":
             from .docs_builder import DocsManager
             if args.subcommand == "build":
-                DocsManager.build()
+                DocsManager.build(tex_only=args.tex_only, no_pdf=args.no_pdf)
             elif args.subcommand == "check":
                 DocsManager.check()
             else:
