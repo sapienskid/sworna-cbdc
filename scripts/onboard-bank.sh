@@ -47,8 +47,28 @@ if jq -e --arg MSP "$MSP" '.channel_group.groups.Application.groups | has($MSP)'
   infoln "${MSP} is already a member of '${CHANNEL}' — nothing to do"
 else
   infoln "merging ${MSP} into the channel config"
-  jq -s --arg MSP "$MSP" \
-    '.[0] * {"channel_group":{"groups":{"Application":{"groups":{($MSP): .[1]}}}}}' \
+  # `configtxgen -printOrg` emits an org definition with a null config.msp_id
+  # and an EMPTY AnchorPeers set. Merging that verbatim yields an org with no
+  # reachable peer, so gossip/discovery can never satisfy a multi-org
+  # endorsement policy ("failed to construct descriptor"). Restore msp_id and
+  # register the bank's anchor peer under values.AnchorPeers, which is where
+  # Fabric actually reads them from.
+  bank_num_pre=$(echo "$MSP" | grep -oP '\d+' || echo "1")
+  jq -s --arg MSP "$MSP" --arg peerhost "peer0.bank${bank_num_pre}.sworna.example.com" \
+         --argjson peerport "$((9051 + 2000 * (bank_num_pre - 1)))" \
+    '.[0] * {"channel_group":{"groups":{"Application":{"groups":{
+        ($MSP): (.[1]
+          | .values.MSP.value.config.name = $MSP
+          | .values.AnchorPeers = {
+              "mod_policy": "Admins",
+              "value": {
+                "anchor_peers": [
+                  {"host": $peerhost, "port": $peerport}
+                ]
+              },
+              "version": "0"
+            })
+      }}}}}' \
     "$ARTIFACTS/config.json" "$ORG_JSON" > "$ARTIFACTS/modified_config.json"
 
   createConfigUpdate "$CHANNEL" "$ARTIFACTS/config.json" "$ARTIFACTS/modified_config.json" "$ARTIFACTS/update_envelope.pb"

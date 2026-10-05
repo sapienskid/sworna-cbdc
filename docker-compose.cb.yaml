@@ -17,7 +17,7 @@ services:
       - ./dist-bank-bundles:/app/dist-bank-bundles
       - ./scripts:/app/scripts
       - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/libexec/docker/cli-plugins:/usr/local/libexec/docker/cli-plugins:ro
+      - /usr/lib/docker/cli-plugins:/usr/local/libexec/docker/cli-plugins:ro
     environment:
       - SWORNA_REPO_ROOT=/app
       - SWORNA_DB_URL=sqlite:////app/backend/sworna.db
@@ -25,6 +25,7 @@ services:
       - SWORNA_AUDITOR_URL=http://localhost:9000/api/v1
       - SWORNA_TOKEN_CA=http://localhost:27054
       - SWORNA_AUTO_ADMIT=${SWORNA_AUTO_ADMIT:-0}
+      - SWORNA_SKIP_ONCHAIN_ADMISSION=${SWORNA_SKIP_ONCHAIN_ADMISSION:-0}
       - PATH=/app/bin:/usr/local/bin:/usr/bin:/bin
 
   sworna-cb-web:

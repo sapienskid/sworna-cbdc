@@ -51,6 +51,10 @@ for node in owners:
         os.path.join(opt("SWORNA_TOKEN_SERVICES"), "keys", node, "fsc", "msp", "signcerts", "cert.pem"),
         os.path.join(os.path.dirname(__file__), "..", "token-services", "keys", node, "fsc", "msp", "signcerts", "cert.pem"),
     ]:
+        # A resolvable-but-unreadable owner identity makes the FSC fail to
+        # start, so only wire up owners whose signcert is really on disk.
+        if not candidate:
+            continue
         if candidate and os.path.exists(candidate):
             cert_found = True
             break
@@ -115,13 +119,18 @@ for node in owners:
     m = re.fullmatch(r"owner(\d+)", node)
     if m:
         k = m.group(1)
-        # Only add bank MSP if directory actually exists on this host
+        # Only add bank MSP if it is actually usable on this host. An MSP dir
+        # without cacerts makes the FSC refuse to start, so require the CA.
         msp_candidates = [
             os.path.join("..", "network", "organizations", "peerOrganizations", f"bank{k}.sworna.example.com", "msp"),
             os.path.join(opt("SWORNA_NETWORK_HOME"), "organizations", "peerOrganizations", f"bank{k}.sworna.example.com", "msp"),
             os.path.join(os.path.dirname(__file__), "..", "network", "organizations", "peerOrganizations", f"bank{k}.sworna.example.com", "msp"),
         ]
-        if any(c and os.path.exists(c) for c in msp_candidates):
+        usable = [
+            c for c in msp_candidates
+            if c and os.path.exists(os.path.join(c, "cacerts"))
+        ]
+        if usable:
             entry = (
                 "      - id: Bank%sMSP\n"
                 "        mspType: bccsp\n"
@@ -130,6 +139,37 @@ for node in owners:
             )
             if entry not in all_msps:
                 all_msps.append(entry)
+
+# Trusted bank peers. The token chaincode's endorsement policy is a 3-org
+# AND across CentralBankMSP + every Bank{k}MSP, so the issuer/auditor must
+# trust each bank peer explicitly -- gossip discovery alone is not enough to
+# satisfy the policy. A bank is only listed once it has actually been
+# provisioned on this host (MSP dir present); otherwise the FSC refuses to
+# start at all.
+peer_entries = []
+for node in owners:
+    m = re.fullmatch(r"owner(\d+)", node)
+    if not m:
+        continue
+    k = m.group(1)
+    bank_org_name = f"bank{k}.sworna.example.com"
+    msp_dir = os.path.join(
+        os.path.dirname(__file__), "..", "network", "organizations",
+        "peerOrganizations", bank_org_name, "msp",
+    )
+    if not os.path.exists(os.path.join(msp_dir, "cacerts")):
+        continue
+    # Bank peers listen on their host-published port (9051 + 2000*(k-1)),
+    # not the in-network 7051 -- the issuer/auditor run with network_mode host.
+    p = 9051 + 2000 * (int(k) - 1)
+    host = opt(f"SWORNA_OWNER_{node.upper()}_HOST", "127.0.0.1")
+    peer_entries.append(
+        "      - address: %s:%d\n"
+        "        connectionTimeout: 10s\n"
+        "        tlsEnabled: true\n"
+        "        tlsRootCertFile: /var/fsc/fabric/organizations/peerOrganizations/%s/peers/peer0.%s/tls/ca.crt\n"
+        "        serverNameOverride: peer0.%s" % (host, p, bank_org_name, bank_org_name, bank_org_name)
+    )
 
 with open(sys.argv[1]) as f:
     tpl = f.read()
@@ -147,5 +187,6 @@ out = out.replace("@@PEER_PORT@@", peer_port)
 out = out.replace("@@OWNER_RESOLVERS@@", "\n".join(resolvers))
 out = out.replace("@@WALLETS@@", "\n".join(wallets))
 out = out.replace("@@ALL_MSPS@@", "\n".join(all_msps))
+out = out.replace("@@PEERS@@", "\n".join(peer_entries))
 
 sys.stdout.write(out)

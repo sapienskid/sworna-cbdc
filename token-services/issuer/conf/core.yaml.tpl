@@ -67,6 +67,7 @@ fabric:
         tlsEnabled: true
         tlsRootCertFile: /var/fsc/fabric/organizations/peerOrganizations/centralbank.sworna.example.com/peers/peer0.centralbank.sworna.example.com/tls/ca.crt
         serverNameOverride: peer0.centralbank.sworna.example.com
+@@PEERS@@
     # Channel where the token chaincode is deployed
     channels:
       - name: settlement
