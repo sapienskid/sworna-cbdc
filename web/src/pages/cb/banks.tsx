@@ -223,7 +223,7 @@ function RegisterBankDialog({ onCreated }: { onCreated: () => void }) {
               </FormItem>
             )} />
             <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
               <Button type="submit">Register bank</Button>
             </DialogFooter>
           </form>

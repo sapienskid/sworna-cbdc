@@ -95,10 +95,20 @@ def ensure_owner_identity(bank: Bank) -> bool:
     return True
 
 
+def _wallet_index(wid: str, bank_code: str) -> int | None:
+    prefix = f"pool_{bank_code}_w"
+    if wid.startswith(prefix):
+        tail = wid.removeprefix(prefix)
+        if tail.isdigit():
+            return int(tail)
+    return None
+
+
 def pool_wallet_ids(bank: Bank) -> list[str]:
     """Deterministic pool wallet ids for a bank: pool_{code}_w1..w{pool_size}.
 
-    The bank's owner conf (rendered from the template on its VM) declares the
+    `pool_{code}_w1` is reserved exclusively as the bank's Master Reserve Vault;
+    `w2..w{pool_size}` are customer wallets. The bank's owner conf declares the
     same ids, so the CB does not need the conf file to provision any bank.
     """
     return [f"pool_{bank.code}_w{i}" for i in range(1, bank.pool_size + 1)]
@@ -129,17 +139,19 @@ def generate_wallet(owner_node: str, wallet_id: str) -> Path:
 
 def provision_wallet_pool(bank: Bank) -> None:
     """Mint everything a new bank needs from the token CA: its FSC identity
-    plus the pool wallet keys."""
+    plus the reserve wallet (w1) and customer pool wallet keys (w2..wN)."""
     declared = pool_wallet_ids(bank)
     if not declared:
         raise ProvisioningError(f"bank {bank.name} has an empty wallet pool")
 
     ensure_owner_identity(bank)
 
+    reserve_wid = f"pool_{bank.code}_w1"
     used = set(bank.wallet_pool.get("used", []))
+    used.add(reserve_wid)
     free = [w for w in declared if w not in used]
 
-    for wid in free:
+    for wid in [reserve_wid, *free]:
         msp = wallet_msp_path(bank.owner_node, wid)
         if not (msp / "user" / "SignerConfig").exists():
             generate_wallet(bank.owner_node, wid)
@@ -157,21 +169,33 @@ def replenish_wallet_pool(bank: Bank, batch_size: int = 25) -> int:
     new wallets, and the onboarding application's pool_size snapshot is kept
     in sync so the bank renders its owner conf with the expanded pool.
     """
+    reserve_wid = f"pool_{bank.code}_w1"
+    used = set(bank.wallet_pool.get("used", []))
+    used.add(reserve_wid)
+    existing_free = [w for w in bank.wallet_pool.get("free", []) if w != reserve_wid and w not in used]
+
+    existing_indices = [1]
+    for wid in used | set(existing_free):
+        idx = _wallet_index(wid, bank.code)
+        if idx is not None:
+            existing_indices.append(idx)
+    start_idx = max(existing_indices) + 1
+
     new_wallets = [
         f"pool_{bank.code}_w{i}"
-        for i in range(bank.pool_size + 1, bank.pool_size + batch_size + 1)
+        for i in range(start_idx, start_idx + batch_size)
     ]
     ensure_owner_identity(bank)
-    for wid in new_wallets:
+    for wid in [reserve_wid, *new_wallets]:
         msp = wallet_msp_path(bank.owner_node, wid)
         if not (msp / "user" / "SignerConfig").exists():
             generate_wallet(bank.owner_node, wid)
 
     bank.wallet_pool = {
-        "used": list(bank.wallet_pool.get("used", [])),
-        "free": list(bank.wallet_pool.get("free", [])) + new_wallets,
+        "used": sorted(used),
+        "free": existing_free + new_wallets,
     }
-    bank.pool_size = len(bank.wallet_pool["used"]) + len(bank.wallet_pool["free"])
+    bank.pool_size = max(bank.pool_size, start_idx + batch_size - 1)
 
     bundle = REPO_ROOT / "dist-bank-bundles" / f"bank{bank.code}.tar.gz"
     bundle.unlink(missing_ok=True)
@@ -195,11 +219,12 @@ def assign_wallet(
     fails (e.g. token CA unreachable) but free wallets remain, the assignment
     still succeeds.
     """
-    free = list(bank.wallet_pool.get("free", []))
+    reserve_wid = f"pool_{bank.code}_w1"
+    free = [w for w in bank.wallet_pool.get("free", []) if w != reserve_wid]
     if len(free) <= auto_replenish_threshold:
         try:
             replenish_wallet_pool(bank, batch_size=batch_size)
-            free = list(bank.wallet_pool.get("free", []))
+            free = [w for w in bank.wallet_pool.get("free", []) if w != reserve_wid]
         except Exception as exc:
             if not free:
                 raise ProvisioningError(
@@ -211,7 +236,8 @@ def assign_wallet(
             f"bank {bank.name} has no free wallets; provision more"
         )
     wid = free.pop(0)
-    used = list(bank.wallet_pool.get("used", []))
-    used.append(wid)
+    used = set(bank.wallet_pool.get("used", []))
+    used.add(reserve_wid)
+    used.add(wid)
     bank.wallet_pool = {"used": sorted(used), "free": free}
     return wid

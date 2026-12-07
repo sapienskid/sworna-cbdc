@@ -203,11 +203,16 @@ export function BankDashboard({
     }
   }
 
+  const [tab, setTab] = React.useState(defaultTab);
+  React.useEffect(() => {
+    setTab(defaultTab);
+  }, [defaultTab]);
+
   const flagged = accounts.filter((a) => a.status === "flagged").length;
   const frozen = accounts.filter((a) => a.status === "frozen").length;
 
   return (
-    <Tabs defaultValue={defaultTab} className="space-y-6">
+    <Tabs value={tab} onValueChange={(v) => setTab(v as "overview" | "accounts")} className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           accent
@@ -303,7 +308,7 @@ export function BankDashboard({
                     )} />
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => setOnboardOpen(false)}>Cancel</Button>
+                    <Button type="button" variant="outline" onClick={() => setOnboardOpen(false)}>Cancel</Button>
                     <Button type="submit">Complete Onboarding</Button>
                   </DialogFooter>
                 </form>

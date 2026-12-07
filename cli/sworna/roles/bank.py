@@ -2,7 +2,7 @@ import os
 import sys
 from typing import Optional
 from ..core.docker_runner import DockerRunner
-from ..core.config import REPO_ROOT, NETWORK_DIR, TOKEN_SERVICES_DIR, BANK_OWNER_PORTS
+from ..core.config import REPO_ROOT, TOKEN_SERVICES_DIR, owner_rest_port
 from ..core.api_client import SwornaClient
 
 class BankManager:
@@ -21,16 +21,31 @@ class BankManager:
     @staticmethod
     def start(code: str, cb_host: str):
         print(f"==> [Bank {code}] Joining Settlement Channel and Starting Services...")
+        k = int(code)
+        rest_port = owner_rest_port(code)
+        p2p_port = rest_port + 1
         env = {
             "BANK_CODE": code,
-            "SWORNA_CB_HOST": cb_host
+            "SWORNA_CB_HOST": cb_host,
+            "OWNER_NODE": f"owner{k}",
+            "OWNER_HOSTNAME": f"owner{k}",
+            "OWNER_REST_PORT": str(rest_port),
+            "OWNER_P2P_PORT": str(p2p_port),
         }
         DockerRunner.run_cmd(["./scripts/bank-network.sh", "join"], cwd=str(REPO_ROOT), env=env)
-        DockerRunner.run_cmd(["./scripts/bank-network.sh", "up"], cwd=str(REPO_ROOT), env=env)
+        DockerRunner.run_cmd(["./scripts/bank-network.sh", "conf"], cwd=str(REPO_ROOT), env=env)
+        DockerRunner.run_cmd(
+            [sys.executable, "./scripts/gen-net-overrides.py", "bank", str(TOKEN_SERVICES_DIR / "docker-compose.bank.net.yaml")],
+            cwd=str(REPO_ROOT),
+            env=env,
+        )
+        DockerRunner.run_cmd(
+            ["docker", "compose", "-p", f"bank{code}-owner", "-f", "docker-compose.bank.yaml", "-f", "docker-compose.bank.net.yaml", "up", "-d", "--build", "owner"],
+            cwd=str(TOKEN_SERVICES_DIR),
+            env=env,
+        )
         print(f"\n Bank {code} is live and connected to Sworna network!")
-        port = BANK_OWNER_PORTS.get(code)
-        if port:
-            print(f"   FSC Owner Engine: http://localhost:{port}\n")
+        print(f"   FSC Owner Engine: http://localhost:{rest_port}\n")
 
     @staticmethod
     def join(code: str, cb_host: str, my_host: Optional[str] = None):

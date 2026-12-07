@@ -1,14 +1,23 @@
 // Typed API client for the Sworna banking backend.
 const BASE = "/api/v1";
 
-export type Role = "cb_admin" | "bank_staff" | "customer";
+export type Role =
+  | "cb_admin"
+  | "cb_mint_officer"
+  | "cb_auditor"
+  | "bank_admin"
+  | "bank_staff"
+  | "customer";
 
-export interface LoginResponse {
-  token: string;
+export interface AuthUser {
   role: Role;
   username: string;
   bank_code: string | null;
   account_number: string | null;
+}
+
+export interface LoginResponse extends AuthUser {
+  token: string;
 }
 
 export interface BankPermissions {
@@ -182,6 +191,11 @@ export interface LedgerStatus {
 }
 
 let token: string | null = localStorage.getItem("sworna_token");
+let unauthorizedHandler: (() => void) | null = null;
+
+export function registerUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
 
 export function setToken(t: string | null) {
   token = t;
@@ -212,7 +226,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (typeof data.detail === "string") message = data.detail;
     else if (data.detail != null) message = JSON.stringify(data.detail);
     else message = `Request failed (${resp.status})`;
-    if (resp.status === 401) setToken(null);
+    if (resp.status === 401) {
+      setToken(null);
+      unauthorizedHandler?.();
+    }
     throw new ApiError(resp.status, message);
   }
   return data as T;
@@ -224,7 +241,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ username, password }),
     }),
-  me: () => request<LoginResponse>("/auth/me"),
+  me: () => request<AuthUser>("/auth/me"),
 
   banks: () => request<Bank[]>("/banks"),
   createBank: (body: {

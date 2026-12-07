@@ -12,6 +12,7 @@ Env:
   SWORNA_CB_HOST          CB host IP (bank mode)
   SWORNA_OWNER_<NAME>_HOST  bank VM IP for each owner (e.g. SWORNA_OWNER_OWNER1_HOST)
 """
+import ipaddress
 import os
 import socket
 import sys
@@ -20,13 +21,25 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else "cb"
 OUT = sys.argv[2] if len(sys.argv) > 2 else ""
 
 
+def resolve_ip(host: str) -> str:
+    """Return an IPv4/IPv6 literal for Docker extra_hosts, resolving DNS names."""
+    try:
+        ipaddress.ip_address(host)
+        return host
+    except ValueError:
+        try:
+            return socket.gethostbyname(host)
+        except OSError:
+            return host
+
+
 def detect_cb_ip() -> str:
     """Best-effort IP of this host that other VMs can reach.
 
     Set SWORNA_CB_HOST explicitly (e.g. the Tailscale IP or LAN IP) when running across
     multiple VMs. Defaults to 127.0.0.1 for single-host/local deployments.
     """
-    return os.environ.get("SWORNA_CB_HOST", "127.0.0.1")
+    return resolve_ip(os.environ.get("SWORNA_CB_HOST", "127.0.0.1"))
 
 owners = [o for o in os.environ.get("SWORNA_OWNERS", "owner1 owner2 owner3 owner4 owner5").split() if o]
 if not owners:
@@ -34,7 +47,8 @@ if not owners:
 
 
 def owner_host(node: str, fallback: str = "127.0.0.1") -> str:
-    return os.environ.get(f"SWORNA_OWNER_{node.upper()}_HOST") or fallback
+    raw = os.environ.get(f"SWORNA_OWNER_{node.upper()}_HOST") or fallback
+    return resolve_ip(raw)
 
 
 def req(var: str) -> str:
@@ -71,7 +85,7 @@ if MODE == "cb":
     ])
     body = render({"auditor": hosts, "issuer": hosts})
 else:
-    cb = os.environ.get("SWORNA_CB_HOST") or detect_cb_ip()
+    cb = resolve_ip(os.environ.get("SWORNA_CB_HOST") or detect_cb_ip())
     hosts = [
         f"orderer.sworna.example.com:{cb}",
         f"peer0.centralbank.sworna.example.com:{cb}",

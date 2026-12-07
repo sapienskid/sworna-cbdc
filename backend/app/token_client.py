@@ -40,6 +40,15 @@ class TokenClient:
             return payload["payload"]
         return ""
 
+    @staticmethod
+    def _decode_json(resp: httpx.Response) -> Any:
+        try:
+            return resp.json()
+        except Exception as exc:
+            raise TokenServiceError(
+                f"invalid JSON from token service (status {resp.status_code}): {resp.text[:200]}"
+            ) from exc
+
     # -- issuer ----------------------------------------------------------
     async def issue(self, amount_minor: int, node: str, wallet: str, message: str) -> str:
         try:
@@ -54,7 +63,7 @@ class TokenClient:
             )
         except Exception as exc:
             raise TokenServiceError(f"issue request failed: {exc}") from exc
-        payload = resp.json()
+        payload = self._decode_json(resp)
         if resp.status_code != 200:
             self._raise(payload)
         return self._txid(payload)
@@ -81,7 +90,7 @@ class TokenClient:
             )
         except Exception as exc:
             raise TokenServiceError(f"transfer request failed: {exc}") from exc
-        payload = resp.json()
+        payload = self._decode_json(resp)
         if resp.status_code != 200:
             self._raise(payload)
         return self._txid(payload)
@@ -95,16 +104,19 @@ class TokenClient:
             )
         except Exception as exc:
             raise TokenServiceError(f"redeem request failed: {exc}") from exc
-        payload = resp.json()
+        payload = self._decode_json(resp)
         if resp.status_code != 200:
             self._raise(payload)
         return self._txid(payload)
 
     async def balances(self, wallet: str, node: str) -> int:
-        resp = await self._client.get(
-            f"{owner_base_url(node)}/owner/accounts/{wallet}"
-        )
-        payload = resp.json()
+        try:
+            resp = await self._client.get(
+                f"{owner_base_url(node)}/owner/accounts/{wallet}"
+            )
+        except Exception as exc:
+            raise TokenServiceError(f"balance request failed: {exc}") from exc
+        payload = self._decode_json(resp)
         if resp.status_code != 200:
             self._raise(payload)
         balances = payload.get("payload", {}).get("balance", [])
@@ -115,10 +127,13 @@ class TokenClient:
 
     # -- auditor ---------------------------------------------------------
     async def auditor_history(self, wallet: str) -> list[dict]:
-        resp = await self._client.get(
-            f"{settings.auditor_url}/auditor/accounts/{wallet}/transactions"
-        )
-        payload = resp.json()
+        try:
+            resp = await self._client.get(
+                f"{settings.auditor_url}/auditor/accounts/{wallet}/transactions"
+            )
+        except Exception as exc:
+            raise TokenServiceError(f"auditor history request failed: {exc}") from exc
+        payload = self._decode_json(resp)
         if resp.status_code != 200:
             self._raise(payload)
         return payload.get("payload", [])

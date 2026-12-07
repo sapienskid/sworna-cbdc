@@ -1,13 +1,13 @@
 import * as React from "react";
-import { api, setToken, type LoginResponse } from "@/lib/api";
+import { api, registerUnauthorizedHandler, setToken, type AuthUser, type LoginResponse } from "@/lib/api";
 
 interface AuthState {
-  user: LoginResponse | null;
+  user: AuthUser | null;
   loading: boolean;
 }
 
 const AuthContext = React.createContext<{
-  user: LoginResponse | null;
+  user: AuthUser | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<LoginResponse>;
   logout: () => void;
@@ -17,14 +17,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<AuthState>({ user: null, loading: true });
 
   React.useEffect(() => {
+    registerUnauthorizedHandler(() => setState({ user: null, loading: false }));
     if (!localStorage.getItem("sworna_token")) {
       setState({ user: null, loading: false });
-      return;
+      return () => registerUnauthorizedHandler(null);
     }
     api
       .me()
       .then((user) => setState({ user, loading: false }))
       .catch(() => setState({ user: null, loading: false }));
+    return () => registerUnauthorizedHandler(null);
   }, []);
 
   const login = async (username: string, password: string) => {

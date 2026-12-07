@@ -22,7 +22,7 @@ DOCS_DIR = REPO_ROOT / "docs"
 
 SYNTHESIS_SRC = DOCS_DIR / "spec-synthesis.md"
 MASTER_MD = DOCS_DIR / "SWORNA-CBDC-MASTER-SPECIFICATION.md"
-MASTER_TEX = REPO_ROOT / "main.tex"
+MASTER_TEX = REPO_ROOT.parent / "sworna-cbdc-latex" / "main.tex"
 MASTER_EPUB = DOCS_DIR / "sworna-cbdc-specification.epub"
 MASTER_PDF = DOCS_DIR / "sworna-cbdc-specification.pdf"
 
@@ -379,6 +379,7 @@ def compile_tex() -> None:
     """Compile docs/SWORNA-CBDC-MASTER-SPECIFICATION.md into a standalone simple LaTeX (.tex) document."""
     print("==> Compiling master specification simple LaTeX (.tex) publication via Pandoc...")
     start_t = time.time()
+    MASTER_TEX.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "pandoc",
         str(MASTER_MD),

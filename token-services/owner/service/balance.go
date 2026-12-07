@@ -21,11 +21,15 @@ type ValueByTokenType map[string]int64
 // GetAllBalances returns a map of all wallets with their balances per token type
 func (s TokenService) GetAllBalances() (walletBalance BalanceByWallet, err error) {
 	walletBalance = make(BalanceByWallet)
-	wm := token.GetManagementService(s.FSC,
+	tms := token.GetManagementService(s.FSC,
 		token.WithNetwork("mynetwork"),
 		token.WithChannel("settlement"),
 		token.WithNamespace("tokenchaincode"),
-	).WalletManager()
+	)
+	if tms == nil {
+		return walletBalance, errors.New("token management service not initialized")
+	}
+	wm := tms.WalletManager()
 	wallets, err := wm.OwnerWalletIDs()
 	if err != nil {
 		return walletBalance, errors.Wrap(err, "can't get list of wallets")
@@ -61,6 +65,9 @@ func (s TokenService) GetBalance(wallet string, tokenType string) (typeVal Value
 	}
 
 	unspentTokens, err := w.ListUnspentTokens(ttx.WithType(tokenType))
+	if err != nil {
+		return typeVal, errors.Wrap(err, "failed listing unspent tokens")
+	}
 	if len(unspentTokens.Tokens) == 0 {
 		return typeVal, nil
 	}

@@ -11,10 +11,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WEB="$ROOT/web"
 
-for pid in $(ss -ltnp 2>/dev/null | rg ':(5173|8081|8082|8083)' | rg -o 'pid=[0-9]+' | cut -d= -f2 | sort -u); do
+for pid in $(ss -ltnp 2>/dev/null | grep -E ':(5173|8081|8082|8083)' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u || true); do
   kill "$pid" 2>/dev/null || true
 done
 sleep 1
+
+if [ -z "${SWORNA_BACKEND:-}" ]; then
+  if curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
+    export SWORNA_BACKEND="http://localhost:8000"
+  elif curl -sf http://localhost:8100/healthz >/dev/null 2>&1; then
+    export SWORNA_BACKEND="http://localhost:8100"
+  fi
+fi
 
 cd "$WEB"
 [ -d node_modules ] || npm install --silent

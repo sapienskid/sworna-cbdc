@@ -16,7 +16,7 @@ const PAGE_SIZE = 15;
 export function CBLedger() {
   const [ledger, setLedger] = React.useState<LedgerStatus | null>(null);
   const [txns, setTxns] = React.useState<TxLog[]>([]);
-  const [typeFilter, setTypeFilter] = React.useState("");
+  const [typeFilter, setTypeFilter] = React.useState("all");
   const [query, setQuery] = React.useState("");
   const [page, setPage] = React.useState(0);
   const [loading, setLoading] = React.useState(false);
@@ -43,7 +43,7 @@ export function CBLedger() {
   React.useEffect(() => setPage(0), [typeFilter, query]);
 
   const filtered = txns.filter((t) => {
-    if (typeFilter && t.tx_type !== typeFilter) return false;
+    if (typeFilter !== "all" && t.tx_type !== typeFilter) return false;
     if (query) {
       const q = query.toLowerCase();
       return (
@@ -158,7 +158,7 @@ export function CBLedger() {
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger className="h-8 w-36"><SelectValue placeholder="All types" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All types</SelectItem>
+                <SelectItem value="all">All types</SelectItem>
                 {["issue", "transfer", "redeem", "deposit", "withdraw", "burn", "wholesale_allocation"].map((t) => (
                   <SelectItem key={t} value={t}>{txTypeLabel(t)}</SelectItem>
                 ))}

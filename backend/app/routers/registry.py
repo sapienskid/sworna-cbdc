@@ -1,16 +1,25 @@
 """Bank + account registry endpoints, scoped by role."""
 from __future__ import annotations
 
+import threading
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..accounts import generate_account_number
 from .. import aml
-from ..amounts import to_swr
+from ..amounts import to_minor, to_swr
 from ..database import get_session
-from ..deps import bank_staff, cb_admin, customer, is_bank_user
-from ..models import Account, Bank, User
+from ..deps import (
+    bank_or_cb_read,
+    bank_staff,
+    cb_admin,
+    customer,
+    customer_or_cb_read,
+    is_bank_user,
+)
+from ..models import Account, Bank, TransactionLog, User, utcnow
 from ..provisioning import ProvisioningError, assign_wallet
 from ..schemas import (
     AccountCreate,
@@ -23,16 +32,18 @@ from ..schemas import (
     CashInOutRequest,
     StatementItem,
     StatusUpdate,
+    TxLogRead,
 )
 from ..security import hash_password
 from ..token_client import TokenServiceError, token_client
 
 router = APIRouter(prefix="/api/v1", tags=["registry"])
+_CREATE_ACCOUNT_LOCK = threading.Lock()
 
 
 # -- banks ----------------------------------------------------------------
 @router.get("/banks", response_model=list[BankRead])
-def list_banks(user: User = Depends(bank_staff), session: Session = Depends(get_session)):
+def list_banks(user: User = Depends(bank_or_cb_read), session: Session = Depends(get_session)):
     stmt = select(Bank).order_by(Bank.id)
     if is_bank_user(user):
         stmt = stmt.where(Bank.code == user.bank_code)
@@ -91,8 +102,6 @@ def set_bank_status(
         raise HTTPException(404, "bank not found")
     bank.status = body.status
     if body.status == "active" and bank.joined_at is None:
-        from .models import utcnow
-
         bank.joined_at = utcnow()
     session.commit()
     session.refresh(bank)
@@ -126,13 +135,13 @@ def _scoped_accounts(user: User, session: Session):
 
 
 @router.get("/accounts", response_model=list[AccountRead])
-def list_accounts(user: User = Depends(bank_staff), session: Session = Depends(get_session)):
+def list_accounts(user: User = Depends(bank_or_cb_read), session: Session = Depends(get_session)):
     return session.scalars(_scoped_accounts(user, session)).all()
 
 
 @router.get("/accounts/balances")
 async def account_balances(
-    user: User = Depends(bank_staff), session: Session = Depends(get_session)
+    user: User = Depends(bank_or_cb_read), session: Session = Depends(get_session)
 ):
     """Batch on-ledger balances for the scoped accounts (avoids N+1 polling)."""
     accounts = session.scalars(_scoped_accounts(user, session)).all()
@@ -153,82 +162,83 @@ def create_account(
     user: User = Depends(bank_staff),
     session: Session = Depends(get_session),
 ):
-    # Lock the bank row so concurrent onboardings cannot draw the same wallet
-    # or race on the account-number sequence.
-    bank = session.scalar(
-        select(Bank).where(Bank.code == user.bank_code).with_for_update()
-    )
-    if bank is None:
-        raise HTTPException(404, "bank not found")
-    if bank.status == "suspended":
-        raise HTTPException(403, f"bank {bank.name} is suspended; onboarding refused")
-
-    # AML screening: sanctions match refuses onboarding, PEP/internal match
-    # opens the account in `flagged` state with an alert for compliance.
-    screening = aml.screen_onboarding(session, body.full_name)
-    if screening == "blocked":
-        aml.create_alert(
-            session,
-            rule="watchlist",
-            severity="high",
-            account=None,
-            details=f"onboarding refused: '{body.full_name}' matches the sanctions watchlist",
+    with _CREATE_ACCOUNT_LOCK:
+        # Re-read under lock so concurrent onboardings on SQLite cannot draw the
+        # same wallet or race on the account-number sequence.
+        bank = session.scalar(
+            select(Bank).where(Bank.code == user.bank_code).with_for_update()
         )
+        if bank is None:
+            raise HTTPException(404, "bank not found")
+        if bank.status == "suspended":
+            raise HTTPException(403, f"bank {bank.name} is suspended; onboarding refused")
+
+        # AML screening: sanctions match refuses onboarding, PEP/internal match
+        # opens the account in `flagged` state with an alert for compliance.
+        screening = aml.screen_onboarding(session, body.full_name)
+        if screening == "blocked":
+            aml.create_alert(
+                session,
+                rule="watchlist",
+                severity="high",
+                account=None,
+                details=f"onboarding refused: '{body.full_name}' matches the sanctions watchlist",
+            )
+            session.commit()
+            raise HTTPException(403, "customer name matches the sanctions watchlist")
+
+        if session.scalar(select(User).where(User.username == body.username)):
+            raise HTTPException(409, f"username '{body.username}' taken")
+
+        try:
+            wallet = assign_wallet(bank)
+        except ProvisioningError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+        existing = session.execute(
+            select(Account.account_number).where(Account.bank_id == bank.id)
+        ).scalars().all()
+        next_seq = 1
+        if existing:
+            next_seq = max(int(a.split("-")[2]) for a in existing) + 1
+
+        account = Account(
+            account_number=generate_account_number(bank.code, next_seq),
+            full_name=body.full_name,
+            wallet=wallet,
+            bank_id=bank.id,
+            kyc_level=body.kyc_level,
+            transfer_limit_minor=to_minor(body.transfer_limit),
+            status="flagged" if screening == "flagged" else "active",
+        )
+        session.add(account)
+        session.flush()
+        session.add(
+            User(
+                username=body.username,
+                password_hash=hash_password(body.password),
+                role="customer",
+                bank_code=bank.code,
+                account_number=account.account_number,
+            )
+        )
+        if screening == "flagged":
+            aml.create_alert(
+                session,
+                rule="watchlist",
+                severity="medium",
+                account=account,
+                details="account opened in flagged state: name matches a PEP/internal watchlist entry",
+            )
         session.commit()
-        raise HTTPException(403, "customer name matches the sanctions watchlist")
-
-    if session.scalar(select(User).where(User.username == body.username)):
-        raise HTTPException(409, f"username '{body.username}' taken")
-
-    try:
-        wallet = assign_wallet(bank)
-    except ProvisioningError as exc:
-        raise HTTPException(409, str(exc)) from exc
-
-    existing = session.execute(
-        select(Account.account_number).where(Account.bank_id == bank.id)
-    ).scalars().all()
-    next_seq = 1
-    if existing:
-        next_seq = max(int(a.split("-")[2]) for a in existing) + 1
-
-    account = Account(
-        account_number=generate_account_number(bank.code, next_seq),
-        full_name=body.full_name,
-        wallet=wallet,
-        bank_id=bank.id,
-        kyc_level=body.kyc_level,
-        transfer_limit_minor=int(body.transfer_limit * 100),
-        status="flagged" if screening == "flagged" else "active",
-    )
-    session.add(account)
-    session.flush()
-    session.add(
-        User(
-            username=body.username,
-            password_hash=hash_password(body.password),
-            role="customer",
-            bank_code=bank.code,
-            account_number=account.account_number,
-        )
-    )
-    if screening == "flagged":
-        aml.create_alert(
-            session,
-            rule="watchlist",
-            severity="medium",
-            account=account,
-            details="account opened in flagged state: name matches a PEP/internal watchlist entry",
-        )
-    session.commit()
-    session.refresh(account)
-    return account
+        session.refresh(account)
+        return account
 
 
 @router.get("/accounts/{account_number}", response_model=AccountRead)
 def get_account(
     account_number: str,
-    user: User = Depends(customer),
+    user: User = Depends(customer_or_cb_read),
     session: Session = Depends(get_session),
 ):
     account = session.scalar(select(Account).where(Account.account_number == account_number))
@@ -262,7 +272,7 @@ def set_account_status(
 @router.get("/accounts/{account_number}/balance", response_model=BalanceRead)
 async def account_balance(
     account_number: str,
-    user: User = Depends(customer),
+    user: User = Depends(customer_or_cb_read),
     session: Session = Depends(get_session),
 ):
     account = session.scalar(select(Account).where(Account.account_number == account_number))
@@ -287,7 +297,7 @@ async def account_balance(
 @router.get("/accounts/{account_number}/statements", response_model=list[StatementItem])
 async def account_statements(
     account_number: str,
-    user: User = Depends(customer),
+    user: User = Depends(customer_or_cb_read),
     session: Session = Depends(get_session),
 ):
     account = session.scalar(select(Account).where(Account.account_number == account_number))
@@ -351,7 +361,7 @@ async def get_bank_reserve(
     )
 
 
-@router.post("/bank/deposit")
+@router.post("/bank/deposit", response_model=TxLogRead)
 async def deposit_to_account(
     body: CashInOutRequest,
     user: User = Depends(bank_staff),
@@ -400,7 +410,7 @@ async def deposit_to_account(
     return log
 
 
-@router.post("/bank/withdraw")
+@router.post("/bank/withdraw", response_model=TxLogRead)
 async def withdraw_from_account(
     body: CashInOutRequest,
     user: User = Depends(customer),

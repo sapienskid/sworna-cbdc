@@ -45,12 +45,12 @@ OWNER_REST_PORT=$((9200 + 100 * (k - 1)))
 
 bank_identity() {
   echo "==> bank ${BANK_CODE}: Fabric identity (own CA + peer + org enrollment)"
-  ./scripts/bank-network.sh identity
+  "$ROOT/scripts/bank-network.sh" identity
 }
 
 bank_join() {
   echo "==> bank ${BANK_CODE}: join channel + chaincode (needs CB onboarding)"
-  ./scripts/bank-network.sh join
+  "$ROOT/scripts/bank-network.sh" join
 }
 
 bank_engine() {

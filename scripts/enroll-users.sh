@@ -86,4 +86,35 @@ for node in "${NODES[@]}"; do
   log "${node}: enrolled -> ${msp}"
 done
 
+# Non-anonymous wallet identities required by issuer/auditor and tokengen
+for role_entry in "issuer:issuer/iss/msp" "auditor:auditor/aud/msp"; do
+  id_name="${role_entry%%:*}"
+  msp="$ROOT/token-services/keys/${role_entry#*:}"
+  if [ -f "$msp/signcerts/cert.pem" ]; then
+    log "${id_name} wallet: already present — skipping"
+    continue
+  fi
+  log "${id_name} wallet: registering + enrolling"
+  secret="$(head -c 18 /dev/urandom | base64 | tr -d '/+=' | head -c 16)"
+  "$FABRIC_CA_CLIENT" register -u "$TOKEN_CA_URL" \
+    --id.name "$id_name" --id.secret "$secret" --id.type client || true
+  "$FABRIC_CA_CLIENT" enroll \
+    -u "http://${id_name}:${secret}@${TOKEN_CA_HOST}:${TOKEN_CA_PORT}" \
+    -M "$msp"
+  log "${id_name} wallet: enrolled -> ${msp}"
+done
+
+# Bootstrap Idemix credential so tokengen can pin this CA's IdemixIssuerPK
+idemix_msp="$ROOT/token-services/keys/ca-idemix/msp"
+if [ ! -f "$idemix_msp/user/SignerConfig" ]; then
+  log "ca-idemix: registering + enrolling bootstrap idemix wallet"
+  secret="$(head -c 18 /dev/urandom | base64 | tr -d '/+=' | head -c 16)"
+  "$FABRIC_CA_CLIENT" register -u "$TOKEN_CA_URL" \
+    --id.name "ca_idemix_bootstrap" --id.secret "$secret" --id.type client || true
+  "$FABRIC_CA_CLIENT" enroll \
+    -u "http://ca_idemix_bootstrap:${secret}@${TOKEN_CA_HOST}:${TOKEN_CA_PORT}" \
+    --enrollment.type idemix --idemix.curve gurvy.Bn254 \
+    -M "$idemix_msp"
+fi
+
 log "token identities ready: ${NODES[*]}"

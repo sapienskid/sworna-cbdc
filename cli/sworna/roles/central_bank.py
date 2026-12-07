@@ -8,45 +8,11 @@ from ..core.api_client import SwornaClient
 class CentralBankManager:
     @staticmethod
     def init(provision: bool = True):
-        print("==> [Central Bank] Initializing Fabric Network (orderer + CentralBankMSP)...")
-        DockerRunner.run_cmd(["./network.sh", "up", "createChannel", "-ca"], cwd=str(NETWORK_DIR))
-
-        print("==> [Central Bank] Deploying Token Chaincode CCaaS on settlement channel...")
-        DockerRunner.run_cmd([
-            "./network.sh", "deployCCAAS",
-            "-ccn", "tokenchaincode",
-            "-ccp", str(TOKEN_SERVICES_DIR / "tokenchaincode"),
-            "-ccs", "1"
-        ], cwd=str(NETWORK_DIR))
-
-        print("==> [Central Bank] Launching Token CA...")
-        DockerRunner.compose_up([str(TOKEN_SERVICES_DIR / "compose-ca.yaml")], cwd=str(TOKEN_SERVICES_DIR))
-
-        # Check and enroll CB token identities
-        if not (TOKEN_SERVICES_DIR / "keys" / "issuer" / "fsc").exists():
-            print("==> [Central Bank] Enrolling Issuer and Auditor token identities...")
-            DockerRunner.run_cmd(["./scripts/enroll-users.sh"], cwd=str(TOKEN_SERVICES_DIR))
-
-        print("==> [Central Bank] Starting Issuer and Auditor FSC engines...")
-        DockerRunner.compose_up([str(TOKEN_SERVICES_DIR / "docker-compose.yaml")], cwd=str(TOKEN_SERVICES_DIR))
-
-        print("==> [Central Bank] Starting Backend (:8100) and Web Portal (:5273) containers...")
-        DockerRunner.compose_up([str(REPO_ROOT / "docker-compose.cb.yaml")], cwd=str(REPO_ROOT))
-
-        print("==> Waiting for Central Bank services to be healthy...")
-        client = SwornaClient()
-        for _ in range(30):
-            try:
-                client.login()
-                print(" Central Bank is UP and ready!")
-                break
-            except Exception:
-                time.sleep(2)
-        else:
-            print("[WARN] Central Bank services started, but health check timed out.")
-
-        print(f"\n Central Bank Portal: {CB_PORTAL_URL}")
-        print(f" Central Bank API:    {CB_BACKEND_URL}/docs\n")
+        cmd = ["./scripts/deploy-centralbank.sh"]
+        if provision:
+            cmd.append("--provision")
+        print("==> [Central Bank] Deploying Central Bank stack...")
+        DockerRunner.run_cmd(cmd, cwd=str(REPO_ROOT))
 
     @staticmethod
     def mint(bank_code: str, amount: float, reference: Optional[str] = None):

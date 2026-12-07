@@ -97,12 +97,18 @@ bank_peer_up() {
          DOCKER_SOCK="${DOCKER_SOCK:-/var/run/docker.sock}"
   COMPOSE_FILES="-f compose/compose-bank-peer.yaml"
   if [[ "$SWORNA_CB_HOST" != "127.0.0.1" && "$SWORNA_CB_HOST" != "localhost" ]]; then
+    local cb_ip
+    cb_ip=$(python3 -c 'import ipaddress,socket,sys; h=sys.argv[1];
+try: ipaddress.ip_address(h); print(h)
+except ValueError:
+    try: print(socket.gethostbyname(h))
+    except OSError: print(h)' "$SWORNA_CB_HOST")
     cat <<EOF > compose/compose-bank-peer.net.yaml
 services:
   bank-peer:
     extra_hosts:
-      - "orderer.sworna.example.com:${SWORNA_CB_HOST}"
-      - "peer0.centralbank.sworna.example.com:${SWORNA_CB_HOST}"
+      - "orderer.sworna.example.com:${cb_ip}"
+      - "peer0.centralbank.sworna.example.com:${cb_ip}"
 EOF
     COMPOSE_FILES="$COMPOSE_FILES -f compose/compose-bank-peer.net.yaml"
   else
@@ -136,11 +142,15 @@ enroll_org() {
 render_conf() {
   local tpl="$ROOT/token-services/owner/conf/core.yaml.tpl"
   local out="$ROOT/token-services/owner/conf/${OWNER_NODE}/core.yaml"
+  local effective_pool="${POOL_SIZE:-}"
+  if [ -z "$effective_pool" ] && [ -n "${SWORNA_CB_HOST:-}" ]; then
+    effective_pool=$(curl -sf "http://${SWORNA_CB_HOST}:8100/api/v1/onboarding/applications/${BANK_CODE}" 2>/dev/null | jq -r '.pool_size // empty' || true)
+  fi
   mkdir -p "$(dirname "$out")"
   log_info "rendering owner conf -> token-services/owner/conf/${OWNER_NODE}/core.yaml"
   OWNER_NODE="$OWNER_NODE" OWNER_INDEX="$k" BANK_ORG="$BANK_ORG" BANK_MSP="$BANK_MSP" \
     PEER_PORT="$BANK_PEER_PORT" OWNER_P2P="$OWNER_P2P_PORT" BANK_CODE="$BANK_CODE" \
-    POOL_SIZE="${POOL_SIZE:-10}" DEMO_WALLETS="${DEMO_WALLETS:-}" \
+    POOL_SIZE="${effective_pool:-10}" DEMO_WALLETS="${DEMO_WALLETS:-}" \
     OWNERS="${SWORNA_OWNERS:-owner1 owner2 owner3 owner4 owner5}" \
     python3 "$ROOT/scripts/render-owner-conf.py" "$tpl" > "$out"
 }
@@ -205,7 +215,11 @@ install_ccaas() {
   log_info "approving the chaincode definition for ${BANK_MSP}"
   committed_seq=$(peer lifecycle chaincode querycommitted --channelID "$CHANNEL" --name "$CC_NAME" \
     --output json 2>/dev/null | jq -r '.sequence // .chaincode_definitions[0].sequence // empty' || true)
-  effective_seq="${committed_seq:-$CC_SEQUENCE}"
+  if [ -n "$committed_seq" ]; then
+    effective_seq=$((committed_seq + 1))
+  else
+    effective_seq="$CC_SEQUENCE"
+  fi
   peer lifecycle chaincode approveformyorg -o "$ORDERER_ADDR" \
     --ordererTLSHostnameOverride orderer.sworna.example.com --tls --cafile "$ORDERER_CA" \
     --channelID "$CHANNEL" --name "$CC_NAME" --version "$CC_VERSION" --sequence "$effective_seq" \

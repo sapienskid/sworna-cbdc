@@ -99,10 +99,13 @@ else
   successln "${MSP} added to channel '${CHANNEL}'"
 fi
 
-# Extract TLS root cert for peer-to-peer commit verification
+# Extract public org CA & TLS root certs for peer-to-peer commit and FSC MSP validation
 bank_org="$(echo "$MSP" | sed 's/Bank/bank/;s/MSP//')"
-mkdir -p "$NETWORK/organizations/peerOrganizations/${bank_org}.sworna.example.com/tlsca"
-jq -r '.values.MSP.value.config.tls_root_certs[0] // empty' "$ORG_JSON" | base64 -d > "$NETWORK/organizations/peerOrganizations/${bank_org}.sworna.example.com/tlsca/tlsca.${bank_org}.sworna.example.com-cert.pem" 2>/dev/null || true
+org_dir="$NETWORK/organizations/peerOrganizations/${bank_org}.sworna.example.com"
+mkdir -p "$org_dir/tlsca" "$org_dir/msp/cacerts" "$org_dir/msp/tlscacerts"
+jq -r '.values.MSP.value.config.tls_root_certs[0] // empty' "$ORG_JSON" | base64 -d > "$org_dir/tlsca/tlsca.${bank_org}.sworna.example.com-cert.pem" 2>/dev/null || true
+cp -f "$org_dir/tlsca/tlsca.${bank_org}.sworna.example.com-cert.pem" "$org_dir/msp/tlscacerts/tlsca.${bank_org}.sworna.example.com-cert.pem" 2>/dev/null || true
+jq -r '.values.MSP.value.config.root_certs[0] // empty' "$ORG_JSON" | base64 -d > "$org_dir/msp/cacerts/ca.${bank_org}.sworna.example.com-cert.pem" 2>/dev/null || true
 
 # ---- make the new owner reachable from the CB engine (live refresh) --------
 cd "$ROOT/token-services"

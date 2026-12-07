@@ -52,12 +52,12 @@ down() {
 
 # Auto-detect this VM's IP if not provided
 if [ -z "$MY_HOST" ]; then
-  # 1. Prefer the Tailscale MagicDNS name or active Tailscale IPv4 — stable
-  #    across re-auths and network changes, unlike DHCP/LAN addresses.
+  # 1. Prefer the active Tailscale IPv4 (or MagicDNS name) so Docker extra_hosts
+  #    and peer_endpoint always receive a directly routable address.
   if command -v tailscale >/dev/null 2>&1 && tailscale status --json >/dev/null 2>&1; then
-    TS_NAME=$(tailscale status --json 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//')
     TS_IP=$(tailscale ip -4 2>/dev/null | head -1 || true)
-    MY_HOST="${TS_NAME:-$TS_IP}"
+    TS_NAME=$(tailscale status --json 2>/dev/null | jq -r '.Self.DNSName // empty' | sed 's/\.$//')
+    MY_HOST="${TS_IP:-$TS_NAME}"
   fi
 
   # 2. Route fallback: the source IP of the route toward the Central Bank
@@ -127,9 +127,14 @@ APP_JSON=$(jq -n \
     peer_endpoint: $peer, ca_endpoint: $ca, portal_url: $portal,
     public_msp_json: $msp_json[0], pool_size: 10}')
 
-APPLY_RES=$(curl -s -f -X POST "${CB_API}/onboarding/apply" \
+APPLY_HTTP=$(curl -s -o /tmp/sworna-apply-${BANK_CODE}.json -w "%{http_code}" -X POST "${CB_API}/onboarding/apply" \
   -H "Content-Type: application/json" \
-  -d "$APP_JSON" 2>/dev/null || curl -s -X POST "${CB_API}/onboarding/apply" -H "Content-Type: application/json" -d "$APP_JSON")
+  -d "$APP_JSON")
+if [ "$APPLY_HTTP" != "200" ] && [ "$APPLY_HTTP" != "201" ] && [ "$APPLY_HTTP" != "409" ]; then
+  echo "ERROR: Onboarding apply failed (HTTP ${APPLY_HTTP}):" >&2
+  cat "/tmp/sworna-apply-${BANK_CODE}.json" >&2 || true
+  exit 1
+fi
 
 echo "    Application registered in Central Bank registry."
 
@@ -181,7 +186,7 @@ echo "    Wallet pool size (from CB): ${POOL_SIZE}"
 # node to this VM, and every other approved bank to its registered peer
 # endpoint; anything left unset would wrongly fall back to the CB IP.
 export "SWORNA_OWNER_${OWNER_NODE^^}_HOST=${MY_HOST}"
-BANKS_JSON=$(curl -sf "${CB_API}/onboarding/applications" 2>/dev/null || echo "[]")
+BANKS_JSON=$(curl -sf "${CB_API}/onboarding/peers" 2>/dev/null || echo "[]")
 for row in $(echo "$BANKS_JSON" | jq -r '.[] | select(.status == "approved") | @base64' 2>/dev/null); do
   _bcode=$(echo "$row" | base64 -d | jq -r .bank_code)
   [ "$_bcode" = "$BANK_CODE" ] && continue
@@ -202,7 +207,7 @@ export OWNER_NODE OWNER_HOSTNAME="$OWNER_NODE" OWNER_REST_PORT OWNER_P2P_PORT
 
 # Build and start the containerized Web Portal
 echo "==> Starting containerized Bank Web Portal on :${PORTAL_PORT}..."
-docker build -q -t sworna-web:latest "$ROOT/web" >/dev/null 2>&1 || true
+docker build -q -t sworna-web:latest "$ROOT/web" >/dev/null
 docker rm -f "sworna-bank-web-${BANK_CODE}" >/dev/null 2>&1 || true
 
 docker run -d --restart unless-stopped \

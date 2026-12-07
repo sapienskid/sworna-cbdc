@@ -8,19 +8,22 @@ Implements the production-grade 4-stage admission pipeline:
 """
 from __future__ import annotations
 
+import base64
 import json
+import os
 import subprocess
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_session
 from ..deps import cb_admin, cb_mint
 from ..models import Bank, OnboardingApplication, User, utcnow
-from ..paths import REPO_ROOT
-from ..provisioning import provision_wallet_pool
+from ..paths import NETWORK_HOME, REPO_ROOT
+from ..provisioning import ProvisioningError, provision_wallet_pool
 from ..schemas import (
     BankCredentialsRead,
     MonetaryApprovalRequest,
@@ -33,24 +36,53 @@ from ..security import hash_password
 router = APIRouter(prefix="/api/v1/onboarding", tags=["onboarding"])
 
 
+def _upsert_bank_hosts(hosts_env: Path, updates: dict[str, str]) -> dict[str, str]:
+    """Read, update, and rewrite network/bank-hosts.env without duplicate keys."""
+    existing: dict[str, str] = {}
+    if hosts_env.is_file():
+        for raw in hosts_env.read_text().splitlines():
+            line = raw.split("#", 1)[0].strip()
+            if not line or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k:
+                existing[k] = v
+    existing.update({k: v for k, v in updates.items() if v})
+    hosts_env.parent.mkdir(parents=True, exist_ok=True)
+    hosts_env.write_text(
+        "".join(f"{k}={v}\n" for k, v in existing.items()),
+        encoding="utf-8",
+    )
+    return existing
+
+
 @router.post("/apply", response_model=OnboardingApplicationRead, status_code=201)
 def apply_for_onboarding(
     body: OnboardingApplicationCreate,
     session: Session = Depends(get_session),
 ):
-    """Stage 1: Commercial Bank submits signed admission request (idempotent)."""
+    """Stage 1: Commercial Bank submits signed admission request (idempotent while pending)."""
     existing_app = session.scalar(
         select(OnboardingApplication).where(OnboardingApplication.bank_code == body.bank_code)
     )
     if existing_app:
-        # Update endpoints/public MSP if re-submitted
+        if existing_app.status == "approved":
+            raise HTTPException(409, f"Bank {body.bank_code} is already approved")
+        # Update endpoints/public MSP if re-submitted before final approval
         existing_app.legal_name = body.legal_name
         existing_app.peer_endpoint = body.peer_endpoint
         existing_app.ca_endpoint = body.ca_endpoint
         existing_app.portal_url = body.portal_url
+        existing_app.pool_size = body.pool_size
         if body.public_msp_json:
             existing_app.public_msp_json = body.public_msp_json
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            raise HTTPException(409, f"Bank legal_name '{body.legal_name}' already registered") from exc
         session.refresh(existing_app)
         app = existing_app
     else:
@@ -67,16 +99,38 @@ def apply_for_onboarding(
             status="submitted",
         )
         session.add(app)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            raise HTTPException(409, f"Bank code '{body.bank_code}' or legal_name '{body.legal_name}' already registered") from exc
         session.refresh(app)
 
     # Auto-admit mode (e.g. for workshop or zero-touch deployments)
-    import os
     if os.getenv("SWORNA_AUTO_ADMIT", "0") == "1" and app.status != "approved":
         _execute_monetary_approval(app, MonetaryApprovalRequest(), "system", session)
         _execute_security_approval(app, SecurityApprovalRequest(approve=True), "system", session)
 
     return app
+
+
+@router.get("/peers")
+def list_approved_peers(session: Session = Depends(get_session)):
+    """Public peer routing metadata for approved banks (no credentials or PII)."""
+    apps = session.scalars(
+        select(OnboardingApplication)
+        .where(OnboardingApplication.status == "approved")
+        .order_by(OnboardingApplication.bank_code)
+    ).all()
+    return [
+        {
+            "bank_code": a.bank_code,
+            "owner_node": a.owner_node,
+            "peer_endpoint": a.peer_endpoint,
+            "status": a.status,
+        }
+        for a in apps
+    ]
 
 
 @router.get("/applications", response_model=list[OnboardingApplicationRead])
@@ -137,19 +191,26 @@ def _execute_security_approval(
     # 1. Write the bank's public MSP definition to network/
     k = int(app.bank_code)
     bank_org = f"bank{k}"
-    org_file = REPO_ROOT / "network" / f"{bank_org}-org.json"
+    network_dir = Path(NETWORK_HOME)
+    network_dir.mkdir(parents=True, exist_ok=True)
+    org_file = network_dir / f"{bank_org}-org.json"
     if app.public_msp_json:
         with open(org_file, "w") as f:
             json.dump(app.public_msp_json, f, indent=2)
 
-    # 2. Record bank host in bank-hosts.env if peer_endpoint has an IP
-    import os
+    # 2. Record bank host and full SWORNA_OWNERS list in bank-hosts.env
+    active_owners = [
+        b.owner_node
+        for b in session.scalars(select(Bank).order_by(Bank.code)).all()
+    ]
+    if app.owner_node not in active_owners:
+        active_owners.append(app.owner_node)
+    host_updates: dict[str, str] = {"SWORNA_OWNERS": " ".join(active_owners)}
     if app.peer_endpoint:
         host_part = app.peer_endpoint.split(":")[0]
         if host_part not in ("127.0.0.1", "localhost"):
-            hosts_env = REPO_ROOT / "network" / "bank-hosts.env"
-            with open(hosts_env, "a") as f:
-                f.write(f"\nSWORNA_OWNER_OWNER{k}_HOST={host_part}\n")
+            host_updates[f"SWORNA_OWNER_OWNER{k}_HOST"] = host_part
+    hosts_env_map = _upsert_bank_hosts(network_dir / "bank-hosts.env", host_updates)
 
     # 3. Create or activate the Bank record in the database
     bank = session.scalar(select(Bank).where(Bank.code == app.bank_code))
@@ -171,6 +232,16 @@ def _execute_security_approval(
             joined_at=utcnow(),
         )
         session.add(bank)
+    else:
+        bank.name = app.legal_name
+        bank.portal_url = app.portal_url
+        bank.status = "active"
+        bank.joined_at = bank.joined_at or utcnow()
+        bank.pool_size = max(bank.pool_size, app.pool_size)
+        bank.permissions = {
+            **bank.permissions,
+            "interbank_limit_minor": app.interbank_limit_minor,
+        }
 
     # Ensure bank staff user exists
     staff_user = f"bank{k}_admin"
@@ -183,50 +254,62 @@ def _execute_security_approval(
                 bank_code=app.bank_code,
             )
         )
-    session.commit()
-    session.refresh(bank)
+    session.flush()
 
     # 4. Provision the Idemix token wallet pool & FSC node identity for the bank
-    try:
-        provision_wallet_pool(bank)
-        session.commit()
-    except Exception:
-        pass
+    skip_onchain = os.getenv("SWORNA_SKIP_ONCHAIN_ADMISSION", "0") == "1"
+    skip_provision = os.getenv("SWORNA_SKIP_PROVISIONING", "1" if skip_onchain else "0") == "1"
+    if not skip_provision:
+        try:
+            provision_wallet_pool(bank)
+        except ProvisioningError as exc:
+            session.rollback()
+            raise HTTPException(502, f"Token CA provisioning failed: {exc}") from exc
 
     # 5. Admit the org to the Fabric channel if on-chain script exists
-    skip_onchain = os.getenv("SWORNA_SKIP_ONCHAIN_ADMISSION", "0") == "1"
+    script_env = {**os.environ, **hosts_env_map}
     onboard_script = REPO_ROOT / "scripts" / "onboard-bank.sh"
     if not skip_onchain and onboard_script.exists() and org_file.exists():
         proc = subprocess.run(
             [str(onboard_script), app.msp_id, str(org_file)],
             cwd=str(REPO_ROOT),
+            env=script_env,
             capture_output=True,
             text=True,
         )
         if proc.returncode != 0:
+            session.rollback()
             raise HTTPException(
                 502, f"On-chain channel admission failed: {proc.stderr.strip()[-500:]}"
             )
 
-    # 6. Export join bundle
-    try:
-        export_script = REPO_ROOT / "scripts" / "export-join-bundles.sh"
-        if export_script.exists():
-            subprocess.run([str(export_script)], cwd=str(REPO_ROOT), capture_output=True, text=True)
-    except Exception:
-        pass
-
-    # 7. Auto-commit chaincode endorsement policy with new bank
-    try:
-        commit_script = REPO_ROOT / "scripts" / "commit-chaincode.sh"
-        if commit_script.exists() and not skip_onchain:
-            subprocess.run([str(commit_script)], cwd=str(REPO_ROOT), capture_output=True, text=True)
-    except Exception:
-        pass
-
     app.status = "approved"
     session.commit()
+    session.refresh(bank)
     session.refresh(app)
+
+    # 6. Export join bundle
+    export_script = REPO_ROOT / "scripts" / "export-join-bundles.sh"
+    if not skip_provision and export_script.exists():
+        proc = subprocess.run(
+            [str(export_script)], cwd=str(REPO_ROOT), env=script_env, capture_output=True, text=True
+        )
+        if proc.returncode != 0:
+            raise HTTPException(
+                502, f"Join bundle export failed: {proc.stderr.strip()[-500:]}"
+            )
+
+    # 7. Auto-commit chaincode endorsement policy with new bank
+    commit_script = REPO_ROOT / "scripts" / "commit-chaincode.sh"
+    if not skip_onchain and commit_script.exists():
+        proc = subprocess.run(
+            [str(commit_script)], cwd=str(REPO_ROOT), env=script_env, capture_output=True, text=True
+        )
+        if proc.returncode != 0:
+            raise HTTPException(
+                502, f"Chaincode policy commit failed: {proc.stderr.strip()[-500:]}"
+            )
+
     return app
 
 
@@ -257,6 +340,8 @@ def approve_and_admit(
     app = session.scalar(select(OnboardingApplication).where(OnboardingApplication.bank_code == code))
     if not app:
         raise HTTPException(404, f"No application for bank code {code}")
+    if app.status in ("approved", "rejected"):
+        raise HTTPException(400, f"Cannot approve/reject application in status '{app.status}'")
     return _execute_security_approval(app, body, user.username, session)
 
 
@@ -270,6 +355,8 @@ def fast_admit(
     app = session.scalar(select(OnboardingApplication).where(OnboardingApplication.bank_code == code))
     if not app:
         raise HTTPException(404, f"No application for bank code {code}")
+    if app.status in ("approved", "rejected"):
+        raise HTTPException(400, f"Cannot fast-admit application in status '{app.status}'")
     _execute_monetary_approval(app, MonetaryApprovalRequest(), user.username, session)
     return _execute_security_approval(app, SecurityApprovalRequest(approve=True), user.username, session)
 

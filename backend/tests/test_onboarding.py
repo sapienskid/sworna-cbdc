@@ -1,16 +1,32 @@
+import os
+import tempfile
+from pathlib import Path
+
+_TMP_DIR = Path(tempfile.mkdtemp(prefix="sworna-test-"))
+(_TMP_DIR / "network").mkdir(parents=True, exist_ok=True)
+os.environ["SWORNA_REPO_ROOT"] = str(_TMP_DIR)
+os.environ["SWORNA_NETWORK_HOME"] = str(_TMP_DIR / "network")
+os.environ["SWORNA_DB_URL"] = f"sqlite:///{_TMP_DIR / 'test.db'}"
+os.environ["SWORNA_AUTO_ADMIT"] = "0"
+os.environ["SWORNA_SKIP_ONCHAIN_ADMISSION"] = "1"
+
 from fastapi.testclient import TestClient
 import pytest
 from app.main import app
-from app.database import SessionLocal
-from app.models import Base, User, OnboardingApplication, Bank
-from app.database import engine
+from app.database import SessionLocal, engine
+from app.models import Base, User
 from app.security import hash_password
 
-client = TestClient(app)
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+
 
 @pytest.fixture(autouse=True)
 def setup_db():
-    import os
+    os.environ["SWORNA_AUTO_ADMIT"] = "0"
     os.environ["SWORNA_SKIP_ONCHAIN_ADMISSION"] = "1"
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -21,7 +37,7 @@ def setup_db():
         session.commit()
 
 
-def test_full_institutional_admission_pipeline():
+def test_full_institutional_admission_pipeline(client: TestClient):
     # Login as CB Admin & Mint officer
     cb_admin_token = client.post("/api/v1/auth/login", json={"username": "cbadmin", "password": "sworna-cb"}).json()["token"]
     cb_mint_token = client.post("/api/v1/auth/login", json={"username": "cbmint", "password": "sworna-cb"}).json()["token"]
@@ -79,7 +95,7 @@ def test_full_institutional_admission_pipeline():
     print("Full Institutional Admission Pipeline Test PASSED!")
 
 
-def test_fast_admit_and_credentials():
+def test_fast_admit_and_credentials(client: TestClient):
     cb_admin_token = client.post("/api/v1/auth/login", json={"username": "cbadmin", "password": "sworna-cb"}).json()["token"]
     admin_headers = {"Authorization": f"Bearer {cb_admin_token}"}
 
@@ -94,9 +110,6 @@ def test_fast_admit_and_credentials():
         "public_msp_json": {"name": "Bank2MSP", "msp_id": "Bank2MSP"},
         "pool_size": 10,
     }
-    # 1. Apply (with SWORNA_SKIP_ONCHAIN_ADMISSION=1 for mock testing)
-    import os
-    os.environ["SWORNA_SKIP_ONCHAIN_ADMISSION"] = "1"
     resp = client.post("/api/v1/onboarding/apply", json=apply_payload)
     assert resp.status_code == 201
     assert resp.json()["status"] == "submitted"
@@ -106,7 +119,12 @@ def test_fast_admit_and_credentials():
     assert resp.status_code == 200
     assert resp.json()["status"] == "approved"
 
-    # 3. Verify bank staff user was created
+    # 3. Verify peers endpoint exposes approved bank without leaking admin fields
+    peers = client.get("/api/v1/onboarding/peers")
+    assert peers.status_code == 200
+    assert any(p["bank_code"] == "002" and p["peer_endpoint"] == "100.1.2.3:11051" for p in peers.json())
+
+    # 4. Verify bank staff user was created
     with SessionLocal() as session:
         user = session.query(User).filter(User.username == "bank2_admin").first()
         assert user is not None

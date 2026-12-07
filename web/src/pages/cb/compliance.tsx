@@ -72,7 +72,7 @@ export function CBCompliance() {
   const [alerts, setAlerts] = React.useState<AMLAlert[]>([]);
   const [watchlist, setWatchlist] = React.useState<WatchlistEntry[]>([]);
   const [statusFilter, setStatusFilter] = React.useState("open");
-  const [severityFilter, setSeverityFilter] = React.useState("");
+  const [severityFilter, setSeverityFilter] = React.useState("all");
   const [loading, setLoading] = React.useState(false);
   const [entryOpen, setEntryOpen] = React.useState(false);
   const [newValue, setNewValue] = React.useState("");
@@ -84,7 +84,10 @@ export function CBCompliance() {
     try {
       const [s, a, w] = await Promise.all([
         api.amlSummary(),
-        api.amlAlerts({ status: statusFilter || undefined, severity: severityFilter || undefined }),
+        api.amlAlerts({
+          status: statusFilter === "all" ? undefined : statusFilter,
+          severity: severityFilter === "all" ? undefined : severityFilter,
+        }),
         api.watchlist(),
       ]);
       setSummary(s);
@@ -184,7 +187,7 @@ export function CBCompliance() {
                 <SelectItem value="open">Open</SelectItem>
                 <SelectItem value="reviewed">Reviewed</SelectItem>
                 <SelectItem value="dismissed">Dismissed</SelectItem>
-                <SelectItem value="">All</SelectItem>
+                <SelectItem value="all">All</SelectItem>
               </SelectContent>
             </Select>
             <Select value={severityFilter} onValueChange={setSeverityFilter}>
@@ -192,7 +195,7 @@ export function CBCompliance() {
                 <SelectValue placeholder="Severity" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All severities</SelectItem>
+                <SelectItem value="all">All severities</SelectItem>
                 <SelectItem value="high">High</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="low">Low</SelectItem>

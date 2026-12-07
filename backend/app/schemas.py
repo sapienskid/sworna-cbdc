@@ -7,9 +7,20 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+
+def _require_nonzero_minor(value: Decimal) -> Decimal:
+    from .amounts import to_minor
+
+    if to_minor(value) <= 0:
+        raise ValueError("amount must be at least 1 minor unit (0.01 SWR)")
+    return value
+
+
+PositiveSwrAmount = Annotated[Decimal, Field(gt=0), AfterValidator(_require_nonzero_minor)]
 
 AccountStatus = str
 BankStatus = str
@@ -84,45 +95,45 @@ class StatusUpdate(BaseModel):
 class TransferRequest(BaseModel):
     from_account: str
     to_account: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class RedeemRequest(BaseModel):
     account: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class IssueRequest(BaseModel):
     to_account: str | None = None
     bank_code: str | None = None
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class MintToBankRequest(BaseModel):
     bank_code: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class AllocateBankRequest(BaseModel):
     from_bank_code: str
     to_bank_code: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class BurnFromBankRequest(BaseModel):
     bank_code: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 
 class CashInOutRequest(BaseModel):
     account_number: str
-    amount: Decimal = Field(gt=0, description="SWR, major units")
+    amount: PositiveSwrAmount = Field(description="SWR, major units")
     reference: str = ""
 
 

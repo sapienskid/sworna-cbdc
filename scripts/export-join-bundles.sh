@@ -25,15 +25,18 @@ docker run --rm -v "$ROOT/token-services":/work busybox chmod -R 777 /work/keys 
 
 log_info() { printf '[%s] INFO: %s\n' "$(date +'%H:%M:%S')" "$*"; }
 
-if [ -z "${SWORNA_BACKEND:-}" ]; then
+BACKEND="${SWORNA_BACKEND:-}"
+if [ -z "$BACKEND" ]; then
   if curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
     BACKEND="http://localhost:8000/api/v1"
   else
     BACKEND="http://localhost:8100/api/v1"
   fi
 fi
+CB_USER="${SWORNA_CB_ADMIN_USER:-cbadmin}"
+CB_PASS="${SWORNA_CB_ADMIN_PASSWORD:-sworna-cb}"
 TOKEN=$(curl -sf -X POST "$BACKEND/auth/login" -H 'Content-Type: application/json' \
-  -d '{"username":"cbadmin","password":"sworna-cb"}' | jq -r .token)
+  -d "{\"username\":\"${CB_USER}\",\"password\":\"${CB_PASS}\"}" | jq -r .token)
 BANKS=$(curl -sf "$BACKEND/banks" -H "Authorization: Bearer $TOKEN")
 
 if [ "$(echo "$BANKS" | jq 'length')" -eq 0 ]; then

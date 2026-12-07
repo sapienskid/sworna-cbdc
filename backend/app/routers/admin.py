@@ -318,7 +318,7 @@ def list_transactions(
 
 
 @router.get("/admin/overview", response_model=AdminOverview)
-async def overview(user: User = Depends(cb_admin), session: Session = Depends(get_session)):
+async def overview(user: User = Depends(cb_staff), session: Session = Depends(get_session)):
     banks = session.scalars(select(Bank).order_by(Bank.code)).all()
     rows: list[CirculationRow] = []
     total_minor = 0

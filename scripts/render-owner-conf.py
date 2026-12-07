@@ -153,11 +153,17 @@ for node in owners:
         continue
     k = m.group(1)
     bank_org_name = f"bank{k}.sworna.example.com"
-    msp_dir = os.path.join(
+    org_base = os.path.join(
         os.path.dirname(__file__), "..", "network", "organizations",
-        "peerOrganizations", bank_org_name, "msp",
+        "peerOrganizations", bank_org_name,
     )
-    if not os.path.exists(os.path.join(msp_dir, "cacerts")):
+    tls_peer_cert = os.path.join(org_base, "peers", f"peer0.{bank_org_name}", "tls", "ca.crt")
+    tls_ca_cert = os.path.join(org_base, "tlsca", f"tlsca.{bank_org_name}-cert.pem")
+    if os.path.exists(tls_peer_cert):
+        container_tls_cert = f"/var/fsc/fabric/organizations/peerOrganizations/{bank_org_name}/peers/peer0.{bank_org_name}/tls/ca.crt"
+    elif os.path.exists(tls_ca_cert) and os.path.getsize(tls_ca_cert) > 0:
+        container_tls_cert = f"/var/fsc/fabric/organizations/peerOrganizations/{bank_org_name}/tlsca/tlsca.{bank_org_name}-cert.pem"
+    else:
         continue
     # Bank peers listen on their host-published port (9051 + 2000*(k-1)),
     # not the in-network 7051 -- the issuer/auditor run with network_mode host.
@@ -167,8 +173,8 @@ for node in owners:
         "      - address: %s:%d\n"
         "        connectionTimeout: 10s\n"
         "        tlsEnabled: true\n"
-        "        tlsRootCertFile: /var/fsc/fabric/organizations/peerOrganizations/%s/peers/peer0.%s/tls/ca.crt\n"
-        "        serverNameOverride: peer0.%s" % (host, p, bank_org_name, bank_org_name, bank_org_name)
+        "        tlsRootCertFile: %s\n"
+        "        serverNameOverride: peer0.%s" % (host, p, container_tls_cert, bank_org_name)
     )
 
 with open(sys.argv[1]) as f:

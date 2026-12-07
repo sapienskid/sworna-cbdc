@@ -44,10 +44,7 @@ cd "$ROOT/network"
 echo "==> [1/5] Fabric network (central-bank org only, channel settlement)"
 ./network.sh up createChannel -ca
 
-echo "==> [2/5] Token chaincode installed + approved for the central-bank org"
-./network.sh deployCCAAS -ccn tokenchaincode -ccp "$ROOT/token-services/tokenchaincode" -ccs 1
-
-echo "==> [3/5] Token engine (issuer, auditor)"
+echo "==> [2/5] Token CA + CB token identities + public params (zkatdlog_pp.json)"
 cd "$ROOT/token-services"
 mkdir -p keys/ca
 if [ ! -w keys ]; then
@@ -55,16 +52,45 @@ if [ ! -w keys ]; then
 fi
 docker compose -f compose-ca.yaml up -d          # token CA (idemix issuer)
 
-# A fresh clone has no identities (keys/ is gitignored). Enroll the CB's own
-# identities once, before the engine starts.
-if [ ! -d "$ROOT/token-services/keys/issuer/fsc" ]; then
-  echo "==> enrolling CB token identities (issuer + auditor)"
-  for i in $(seq 1 30); do
-    if curl -sf http://localhost:27054/cainfo >/dev/null 2>&1; then break; fi
-    sleep 2
-  done
-  ./scripts/enroll-users.sh
+# A fresh clone has no identities (keys/ is gitignored). Enroll CB FSC + wallet
+# identities before building tokenchaincode so zkatdlog_pp.json matches the CA.
+fresh_keys=0
+if [ ! -d "$ROOT/token-services/keys/issuer/fsc" ] || [ ! -d "$ROOT/token-services/keys/issuer/iss" ] || [ ! -d "$ROOT/token-services/keys/ca-idemix" ]; then
+  fresh_keys=1
 fi
+for i in $(seq 1 30); do
+  if curl -sf http://localhost:27054/cainfo >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+"$ROOT/scripts/enroll-users.sh"
+
+if [ "$fresh_keys" = "1" ] || [ ! -f "$ROOT/token-services/tokenchaincode/zkatdlog_pp.json" ]; then
+  if command -v tokengen >/dev/null 2>&1; then
+    echo "==> regenerating tokenchaincode/zkatdlog_pp.json via tokengen"
+    tokengen gen dlog --base 300 --exponent 5 \
+      --issuers "$ROOT/token-services/keys/issuer/iss/msp" \
+      --idemix "$ROOT/token-services/keys/ca-idemix/msp" \
+      --auditors "$ROOT/token-services/keys/auditor/aud/msp" \
+      --output "$ROOT/token-services/tokenchaincode"
+  elif command -v go >/dev/null 2>&1; then
+    echo "==> regenerating tokenchaincode/zkatdlog_pp.json via go run tokengen"
+    (cd "$ROOT/token-services/owner" && go run github.com/hyperledger-labs/fabric-token-sdk/cmd/tokengen gen dlog \
+      --base 300 --exponent 5 \
+      --issuers "$ROOT/token-services/keys/issuer/iss/msp" \
+      --idemix "$ROOT/token-services/keys/ca-idemix/msp" \
+      --auditors "$ROOT/token-services/keys/auditor/aud/msp" \
+      --output "$ROOT/token-services/tokenchaincode")
+  else
+    echo "WARN: neither tokengen nor go found on host; using checked-in zkatdlog_pp.json" >&2
+  fi
+fi
+
+echo "==> [3/5] Token chaincode installed + approved for the central-bank org"
+cd "$ROOT/network"
+./network.sh deployCCAAS -ccn tokenchaincode -ccp "$ROOT/token-services/tokenchaincode" -ccs 1
+
+echo "==> [4/5] Token engine (issuer, auditor)"
+cd "$ROOT/token-services"
 
 # Render the engine confs (owner resolvers come from SWORNA_OWNERS; empty on a
 # fresh CB — banks are onboarded at runtime and onboard-bank.sh re-renders).

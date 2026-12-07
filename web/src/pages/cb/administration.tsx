@@ -135,7 +135,7 @@ export function CBAdministration() {
                   )}
                 />
                 <DialogFooter>
-                  <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
                   <Button type="submit">Create Staff User</Button>
                 </DialogFooter>
               </form>

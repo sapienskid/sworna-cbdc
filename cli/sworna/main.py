@@ -16,7 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
     cb_sub = cb_parser.add_subparsers(dest="subcommand", help="Central Bank actions")
     
     cb_init = cb_sub.add_parser("init", help="Initialize and start Central Bank network and services")
-    cb_init.add_argument("--provision", action="store_true", default=True, help="Mint initial wallet pools")
+    cb_init.add_argument("--provision", action=argparse.BooleanOptionalAction, default=True, help="Mint initial wallet pools (use --no-provision to skip)")
 
     cb_mint = cb_sub.add_parser("mint", help="Mint CBDC tokens to a bank")
     cb_mint.add_argument("--bank", required=True, help="Target bank code (e.g. 001)")

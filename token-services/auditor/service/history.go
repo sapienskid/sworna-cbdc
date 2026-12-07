@@ -65,8 +65,16 @@ func (s TokenService) GetHistory(wallet string) (txs []TransactionHistoryItem, e
 	}
 	defer it.Close()
 
+	tms := token.GetManagementService(s.FSC,
+		token.WithNetwork("mynetwork"),
+		token.WithChannel("settlement"),
+		token.WithNamespace("tokenchaincode"),
+	)
+	if tms == nil {
+		return txs, errors.New("token management service not initialized")
+	}
 	// we need transaction info to get the transient field (application metadata)
-	tip := ttx.NewTransactionInfoProvider(s.FSC, token.GetManagementService(s.FSC))
+	tip := ttx.NewTransactionInfoProvider(s.FSC, tms)
 	if tip == nil {
 		return txs, errors.New("failed to get transactionInfoProvider")
 	}
@@ -74,6 +82,9 @@ func (s TokenService) GetHistory(wallet string) (txs []TransactionHistoryItem, e
 	// Return the list of audited transactions
 	for {
 		tx, err := it.Next()
+		if err != nil {
+			return txs, errors.Wrap(err, "failed iterating over transactions")
+		}
 		if tx == nil {
 			break
 		}
@@ -86,9 +97,6 @@ func (s TokenService) GetHistory(wallet string) (txs []TransactionHistoryItem, e
 			Amount:     tx.Amount.Int64(),
 			Timestamp:  tx.Timestamp.UTC(),
 			Status:     string(tx.Status),
-		}
-		if err != nil {
-			return txs, errors.New("failed iterating over transactions")
 		}
 
 		// set user provided message from transient field

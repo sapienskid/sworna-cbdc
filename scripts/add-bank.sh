@@ -96,14 +96,19 @@ scp_from(){ scp $SSH_OPTS "$@"; }
 # string safe to paste into a remote `env ...` command.
 owner_host_env() {
   local out="" v
-  for v in ${!SWORNA_OWNER_@}; do out="$out $v=${!v}"; done
+  for v in ${!SWORNA_OWNER_@}; do
+    case "$v" in
+      SWORNA_OWNER_*_HOST) out="$out $v=${!v}" ;;
+    esac
+  done
   printf '%s' "$out"
 }
 
 # ------------------------------------------------------------ preflight -----
 log "Bank $BANK_CODE ($BANK_NAME) → ${BANK_HOST:-this VM}  [$BANK_MSP / $OWNER_NODE]"
 
-if [ -z "${SWORNA_BACKEND:-}" ]; then
+BACKEND="${SWORNA_BACKEND:-}"
+if [ -z "$BACKEND" ]; then
   if curl -sf http://localhost:8000/healthz >/dev/null 2>&1; then
     BACKEND="http://localhost:8000/api/v1"
   else

@@ -85,3 +85,12 @@ network/configtx-bank/
 
 # TS build info
 *.tsbuildinfo
+
+# Generated LaTeX / publication outputs (kept outside repo in ../sworna-cbdc-latex)
+*.tex
+*.aux
+*.toc
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz

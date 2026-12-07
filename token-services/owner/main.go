@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/hyperledger/fabric-samples/token-sdk/owner/routes"
 	"github.com/hyperledger/fabric-samples/token-sdk/owner/service"
@@ -14,8 +15,9 @@ import (
 	fabric "github.com/hyperledger-labs/fabric-smart-client/platform/fabric/sdk"
 	viewregistry "github.com/hyperledger-labs/fabric-smart-client/platform/view"
 	"github.com/hyperledger-labs/fabric-smart-client/platform/view/services/flogging"
-	tokensdk "github.com/hyperledger-labs/fabric-token-sdk/token/sdk"
 	"github.com/hyperledger-labs/fabric-token-sdk/token"
+	tokensdk "github.com/hyperledger-labs/fabric-token-sdk/token/sdk"
+	"github.com/hyperledger-labs/fabric-token-sdk/token/services/network"
 )
 
 var logger = flogging.MustGetLogger("main")
@@ -30,23 +32,19 @@ func main() {
 	succeedOrPanic(registry.RegisterResponder(&service.AcceptCashView{}, "github.com/hyperledger/fabric-samples/token-sdk/issuer/service/IssueCashView"))
 	succeedOrPanic(registry.RegisterResponder(&service.AcceptCashView{}, &service.TransferView{}))
 
-	// Pre-load public parameters so all Idemix wallets are initialized in memory
-	go func() {
-		tms := token.GetManagementService(fsc,
-			token.WithNetwork("mynetwork"),
-			token.WithChannel("settlement"),
-			token.WithNamespace("tokenchaincode"),
-		)
-		if tms != nil {
-			ppm := tms.PublicParametersManager()
-			if ppm != nil {
-				pp := ppm.PublicParameters()
-				if pp != nil {
-					logger.Infof("Public parameters loaded successfully: precision=%d", pp.Precision())
+	// Fetch and apply public parameters from chaincode so Idemix wallets reload into memory.
+	// Retry in the background if tokenchaincode has not been committed/initialized yet.
+	if !tryLoadPublicParams(fsc) {
+		go func() {
+			ticker := time.NewTicker(3 * time.Second)
+			defer ticker.Stop()
+			for range ticker.C {
+				if tryLoadPublicParams(fsc) {
+					return
 				}
 			}
-		}
-	}()
+		}()
+	}
 
 	controller := routes.Controller{Service: service.TokenService{FSC: fsc}}
 	err := routes.StartWebServer(port, controller, logger)
@@ -100,6 +98,44 @@ func startFabricSmartClient(confDir string) Node {
 	logger.Infof("FSC node is ready!")
 
 	return fsc
+}
+
+func tryLoadPublicParams(fsc Node) bool {
+	if net := network.GetInstance(fsc, "mynetwork", "settlement"); net != nil {
+		if err := net.ProcessNamespace("tokenchaincode"); err != nil {
+			logger.Debugf("ProcessNamespace(tokenchaincode) pending: %v", err)
+		}
+	}
+	tms := token.GetManagementService(fsc,
+		token.WithNetwork("mynetwork"),
+		token.WithChannel("settlement"),
+		token.WithNamespace("tokenchaincode"),
+	)
+	if tms == nil {
+		return false
+	}
+	ppm := tms.PublicParametersManager()
+	if ppm == nil {
+		return false
+	}
+	if pp := ppm.PublicParameters(); pp != nil {
+		logger.Infof("Public parameters already loaded: precision=%d", pp.Precision())
+		return true
+	}
+	raw, err := ppm.Fetch()
+	if err != nil || len(raw) == 0 {
+		logger.Debugf("Public parameters not yet available from chaincode: %v", err)
+		return false
+	}
+	if err := ppm.SetPublicParameters(raw); err != nil {
+		logger.Warnf("Failed applying public parameters: %v", err)
+		return false
+	}
+	if pp := ppm.PublicParameters(); pp != nil {
+		logger.Infof("Public parameters fetched and wallets reloaded: precision=%d", pp.Precision())
+		return true
+	}
+	return false
 }
 
 // getEnv returns an environment variable or the fallback

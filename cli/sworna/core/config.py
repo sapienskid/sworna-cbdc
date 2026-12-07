@@ -22,3 +22,10 @@ BANK_OWNER_PORTS = {
     "004": 9500,
     "005": 9600,
 }
+
+
+def owner_rest_port(bank_code: str) -> int:
+    """Compute the deterministic Owner FSC REST port for a 3-digit bank code."""
+    if not bank_code or not bank_code.isdigit() or int(bank_code) < 1:
+        raise ValueError(f"Invalid bank code: {bank_code!r}")
+    return 9200 + 100 * (int(bank_code) - 1)

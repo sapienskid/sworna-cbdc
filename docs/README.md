@@ -7,7 +7,7 @@ Start here for anything you want to understand or operate.
 | Document | Format | Description |
 |---|---|---|
 | [SWORNA-CBDC-MASTER-SPECIFICATION.md](SWORNA-CBDC-MASTER-SPECIFICATION.md) | Markdown | Definitive 5,600+ line technical and architectural master specification |
-| [../main.tex](../main.tex) | LaTeX (.tex) | Single standalone master specification LaTeX document compiled via Pandoc |
+| `../sworna-cbdc-latex/main.tex` *(external)* | LaTeX (.tex) | Standalone master specification LaTeX document compiled via `./bin/sworna docs build --tex-only` |
 
 ## Getting started
 

@@ -41,8 +41,16 @@ type TransactionHistoryItem struct {
 
 // GetHistory returns the full transaction history for an owner.
 func (s TokenService) GetHistory(wallet string) (txs []TransactionHistoryItem, err error) {
+	tms := token.GetManagementService(s.FSC,
+		token.WithNetwork("mynetwork"),
+		token.WithChannel("settlement"),
+		token.WithNamespace("tokenchaincode"),
+	)
+	if tms == nil {
+		return txs, errors.New("token management service not initialized")
+	}
 	// Get query executor
-	owner := ttx.NewOwner(s.FSC, token.GetManagementService(s.FSC))
+	owner := ttx.NewOwner(s.FSC, tms)
 	aqe := owner.NewQueryExecutor()
 	defer aqe.Done()
 	it, err := aqe.Transactions(ttxdb.QueryTransactionsParams{
@@ -55,7 +63,7 @@ func (s TokenService) GetHistory(wallet string) (txs []TransactionHistoryItem, e
 	defer it.Close()
 
 	// we need transaction info to get the transient field (application metadata)
-	tip := ttx.NewTransactionInfoProvider(s.FSC, token.GetManagementService(s.FSC))
+	tip := ttx.NewTransactionInfoProvider(s.FSC, tms)
 	if tip == nil {
 		return txs, errors.New("failed to get transactionInfoProvider")
 	}

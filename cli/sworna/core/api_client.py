@@ -2,7 +2,12 @@ import urllib.request
 import urllib.error
 import json
 from typing import Dict, Any, Optional
-from .config import CB_BACKEND_URL, DEFAULT_CB_ADMIN_USER, DEFAULT_CB_ADMIN_PASS, BANK_OWNER_PORTS
+from .config import (
+    CB_BACKEND_URL,
+    DEFAULT_CB_ADMIN_PASS,
+    DEFAULT_CB_ADMIN_USER,
+    owner_rest_port,
+)
 
 class SwornaClient:
     def __init__(self, base_url: str = CB_BACKEND_URL, token: Optional[str] = None):
@@ -21,12 +26,15 @@ class SwornaClient:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8")
+            err_body = e.read().decode("utf-8", errors="replace")
+            detail = None
             try:
                 err_json = json.loads(err_body)
-                raise RuntimeError(err_json.get("detail") or err_json.get("message") or err_body)
-            except Exception:
-                raise RuntimeError(f"HTTP {e.code}: {err_body}")
+                if isinstance(err_json, dict):
+                    detail = err_json.get("detail") or err_json.get("message")
+            except (ValueError, json.JSONDecodeError):
+                pass
+            raise RuntimeError(detail or f"HTTP {e.code}: {err_body}") from e
 
     def login(self, username: str = DEFAULT_CB_ADMIN_USER, password: str = DEFAULT_CB_ADMIN_PASS) -> str:
         res = self._request("POST", "/auth/login", {"username": username, "password": password})
@@ -48,9 +56,7 @@ class SwornaClient:
 
     @staticmethod
     def get_owner_balance(bank_code: str, wallet_id: Optional[str] = None) -> list:
-        port = BANK_OWNER_PORTS.get(bank_code)
-        if not port:
-            raise ValueError(f"Unknown bank code: {bank_code}")
+        port = owner_rest_port(bank_code)
         url = f"http://localhost:{port}/api/v1/owner/accounts"
         req = urllib.request.Request(url)
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -65,7 +71,7 @@ class SwornaClient:
 
     @staticmethod
     def transfer_owner(from_bank: str, from_wallet: str, to_bank: str, to_wallet: str, amount_minor: int, msg: str) -> Dict[str, Any]:
-        from_port = BANK_OWNER_PORTS.get(from_bank)
+        from_port = owner_rest_port(from_bank)
         to_node = f"owner{int(to_bank)}"
         url = f"http://localhost:{from_port}/api/v1/owner/accounts/{from_wallet}/transfer"
         data = {

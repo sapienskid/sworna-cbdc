@@ -4,7 +4,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8100"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "${CB_BACKEND_PORT:-8100}"]
     network_mode: host
     restart: unless-stopped
     volumes:
@@ -17,13 +17,17 @@ services:
       - ./dist-bank-bundles:/app/dist-bank-bundles
       - ./scripts:/app/scripts
       - /var/run/docker.sock:/var/run/docker.sock
-      - /usr/lib/docker/cli-plugins:/usr/local/libexec/docker/cli-plugins:ro
+      - ${DOCKER_CLI_PLUGINS_DIR:-/usr/lib/docker/cli-plugins}:/usr/local/libexec/docker/cli-plugins:ro
     environment:
       - SWORNA_REPO_ROOT=/app
       - SWORNA_DB_URL=sqlite:////app/backend/sworna.db
       - SWORNA_ISSUER_URL=http://localhost:9100/api/v1
       - SWORNA_AUDITOR_URL=http://localhost:9000/api/v1
       - SWORNA_TOKEN_CA=http://localhost:27054
+      - SWORNA_CB_HOST=${SWORNA_CB_HOST:-127.0.0.1}
+      - SWORNA_OWNERS=${SWORNA_OWNERS:-}
+      - SWORNA_JWT_SECRET=${SWORNA_JWT_SECRET:-}
+      - SWORNA_CB_ADMIN_PASSWORD=${SWORNA_CB_ADMIN_PASSWORD:-sworna-cb}
       - SWORNA_AUTO_ADMIT=${SWORNA_AUTO_ADMIT:-0}
       - SWORNA_SKIP_ONCHAIN_ADMISSION=${SWORNA_SKIP_ONCHAIN_ADMISSION:-0}
       - PATH=/app/bin:/usr/local/bin:/usr/bin:/bin
@@ -36,5 +40,5 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      - PORTAL_PORT=5273
-      - BACKEND_URL=http://127.0.0.1:8100
+      - PORTAL_PORT=${CB_PORTAL_PORT:-5273}
+      - BACKEND_URL=http://127.0.0.1:${CB_BACKEND_PORT:-8100}

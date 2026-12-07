@@ -23,10 +23,10 @@ BACKEND_BASE = os.getenv("SWORNA_BACKEND_BASE", "http://localhost:8100").rstrip(
 BACKEND = f"{BACKEND_BASE}/api/v1"
 
 CB = ("cbadmin", "sworna-cb")
-BANK_A = {"code": "901", "name": "pytest-bank-a", "msp_id": "Bank901MSP",
-          "owner_node": "owner901", "staff_username": "pytest_bank_a"}
-BANK_B = {"code": "902", "name": "pytest-bank-b", "msp_id": "Bank902MSP",
-          "owner_node": "owner902", "staff_username": "pytest_bank_b"}
+BANK_A = {"code": "091", "name": "pytest-bank-a", "msp_id": "Bank91MSP",
+          "owner_node": "owner91", "staff_username": "pytest_bank_a"}
+BANK_B = {"code": "092", "name": "pytest-bank-b", "msp_id": "Bank92MSP",
+          "owner_node": "owner92", "staff_username": "pytest_bank_b"}
 STAFF_A = (BANK_A["staff_username"], "sworna-bank")
 STAFF_B = (BANK_B["staff_username"], "sworna-bank")
 
@@ -104,7 +104,34 @@ def test_provision_is_idempotent(client: httpx.Client, cb_token: str):
     assert result["free"] > 0
 
 
-def test_bank_scoping(client: httpx.Client, banks_provisioned):
+@pytest.fixture(scope="module")
+def seeded_accounts(client: httpx.Client, banks_provisioned: dict) -> dict[str, list[str]]:
+    """Ensure at least two accounts exist on BANK_A and one on BANK_B."""
+    created: dict[str, list[str]] = {BANK_A["code"]: [], BANK_B["code"]: []}
+    specs = [
+        (BANK_A["code"], "Alice Pytest", "pytest_alice"),
+        (BANK_A["code"], "Bob Pytest", "pytest_bob"),
+        (BANK_B["code"], "Carlos Pytest", "pytest_carlos"),
+    ]
+    for code, full_name, username in specs:
+        token = banks_provisioned[code]
+        client.post(
+            f"{BACKEND}/accounts",
+            headers=_auth(token),
+            json={
+                "full_name": full_name,
+                "username": username,
+                "password": "sworna-pass",
+                "kyc_level": 1,
+                "transfer_limit": "500.00",
+            },
+        )
+        accounts = _assert_ok(client.get(f"{BACKEND}/accounts", headers=_auth(token)))
+        created[code] = [a["account_number"] for a in accounts]
+    return created
+
+
+def test_bank_scoping(client: httpx.Client, banks_provisioned, seeded_accounts):
     cb = _login(client, *CB)
     token_a = banks_provisioned[BANK_A["code"]]
     token_b = banks_provisioned[BANK_B["code"]]
@@ -116,10 +143,9 @@ def test_bank_scoping(client: httpx.Client, banks_provisioned):
     # a bank cannot read another bank's account
     other = _assert_ok(client.get(f"{BACKEND}/accounts", headers=_auth(cb)))
     assert other, "CB sees all accounts"
-    target = other[0]["account_number"]
-    if not target.startswith(f"SWR-{BANK_A['code']}"):
-        resp = client.get(f"{BACKEND}/accounts/{target}/balance", headers=_auth(token_b))
-        assert resp.status_code == 403
+    target_a = seeded_accounts[BANK_A["code"]][0]
+    resp = client.get(f"{BACKEND}/accounts/{target_a}/balance", headers=_auth(token_b))
+    assert resp.status_code == 403
 
 
 def test_onboard_account(client: httpx.Client, banks_provisioned):
@@ -166,16 +192,18 @@ def _ledger_available(client: httpx.Client, banks_provisioned) -> bool:
         return False
 
 
-def test_issue_transfer_redeem_flow(client: httpx.Client, cb_token: str, banks_provisioned):
+def test_issue_transfer_redeem_flow(client: httpx.Client, cb_token: str, banks_provisioned, seeded_accounts):
     if not _ledger_available(client, banks_provisioned):
         pytest.skip("bank owner services not reachable — deploy + onboard banks first")
 
     code_a, code_b = BANK_A["code"], BANK_B["code"]
+    acct_a1, acct_a2 = seeded_accounts[code_a][0], seeded_accounts[code_a][1]
+    acct_b1 = seeded_accounts[code_b][0]
     issue = _assert_ok(
         client.post(
             f"{BACKEND}/admin/issue",
             headers=_auth(cb_token),
-            json={"to_account": f"SWR-{code_a}-00000001", "amount": "2.00",
+            json={"to_account": acct_a1, "amount": "2.00",
                   "reference": "pytest issue"},
         )
     )
@@ -185,8 +213,8 @@ def test_issue_transfer_redeem_flow(client: httpx.Client, cb_token: str, banks_p
         client.post(
             f"{BACKEND}/payments/transfer",
             headers=_auth(cb_token),
-            json={"from_account": f"SWR-{code_a}-00000001",
-                  "to_account": f"SWR-{code_a}-00000002",
+            json={"from_account": acct_a1,
+                  "to_account": acct_a2,
                   "amount": "0.50", "reference": "pytest intra"},
         )
     )
@@ -196,8 +224,8 @@ def test_issue_transfer_redeem_flow(client: httpx.Client, cb_token: str, banks_p
         client.post(
             f"{BACKEND}/payments/transfer",
             headers=_auth(cb_token),
-            json={"from_account": f"SWR-{code_a}-00000001",
-                  "to_account": f"SWR-{code_b}-00000001",
+            json={"from_account": acct_a1,
+                  "to_account": acct_b1,
                   "amount": "0.25", "reference": "pytest cross"},
         )
     )
@@ -208,18 +236,19 @@ def test_issue_transfer_redeem_flow(client: httpx.Client, cb_token: str, banks_p
         client.post(
             f"{BACKEND}/payments/redeem",
             headers=_auth(token_b),
-            json={"account": f"SWR-{code_b}-00000001", "amount": "0.10",
+            json={"account": acct_b1, "amount": "0.10",
                   "reference": "pytest redeem"},
         )
     )
     assert redeem["tx_type"] == "redeem"
 
 
-def test_bank_permission_blocks_redeem(client: httpx.Client, cb_token: str, banks_provisioned):
+def test_bank_permission_blocks_redeem(client: httpx.Client, cb_token: str, banks_provisioned, seeded_accounts):
     if not _ledger_available(client, banks_provisioned):
         pytest.skip("bank owner services not reachable — deploy + onboard banks first")
 
     code_b = BANK_B["code"]
+    acct_b1 = seeded_accounts[code_b][0]
     token_b = banks_provisioned[code_b]
     perms = {"permissions": {"can_redeem": False, "interbank_limit_minor": 0,
                              "redeem_limit_minor": 0}}
@@ -228,7 +257,7 @@ def test_bank_permission_blocks_redeem(client: httpx.Client, cb_token: str, bank
     resp = client.post(
         f"{BACKEND}/payments/redeem",
         headers=_auth(token_b),
-        json={"account": f"SWR-{code_b}-00000001", "amount": "0.01",
+        json={"account": acct_b1, "amount": "0.01",
               "reference": "should fail"},
     )
     assert resp.status_code == 403

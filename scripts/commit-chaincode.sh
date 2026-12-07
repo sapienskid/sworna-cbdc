@@ -22,6 +22,8 @@ CC_NAME=tokenchaincode
 
 . scripts/envVar.sh
 setGlobals 1
+. "$ROOT/scripts/bank-hosts.sh"
+load_bank_hosts
 
 if [ "$#" -gt 0 ]; then
   BANK_MSP_LIST="$*"
@@ -34,9 +36,11 @@ else
       BACKEND="http://localhost:8100/api/v1"
     fi
   fi
+  CB_USER="${SWORNA_CB_ADMIN_USER:-cbadmin}"
+  CB_PASS="${SWORNA_CB_ADMIN_PASSWORD:-sworna-cb}"
   TOKEN=$(curl -sf -X POST "$BACKEND/auth/login" \
     -H 'Content-Type: application/json' \
-    -d '{"username":"cbadmin","password":"sworna-cb"}' | jq -r .token)
+    -d "{\"username\":\"${CB_USER}\",\"password\":\"${CB_PASS}\"}" | jq -r .token)
   BANK_MSP_LIST=$(curl -sf "$BACKEND/banks" \
     -H "Authorization: Bearer $TOKEN" | jq -r '.[].msp_id' | sort)
 fi
@@ -104,9 +108,11 @@ for msp in $BANK_MSP_LIST; do
   bank_org="$(echo "$msp" | sed 's/Bank/bank/;s/MSP//')"
   k=$(echo "$bank_org" | sed 's/bank//')
   bank_peer_port=$((9051 + 2000 * (k - 1)))
+  host_var="SWORNA_OWNER_OWNER${k}_HOST"
+  bank_host="${!host_var:-localhost}"
   tls_cert="$NETWORK/organizations/peerOrganizations/${bank_org}.sworna.example.com/tlsca/tlsca.${bank_org}.sworna.example.com-cert.pem"
   if [ -f "$tls_cert" ]; then
-    PEER_FLAGS+=(--peerAddresses "localhost:${bank_peer_port}" --tlsRootCertFiles "$tls_cert")
+    PEER_FLAGS+=(--peerAddresses "${bank_host}:${bank_peer_port}" --tlsRootCertFiles "$tls_cert")
   fi
 done
 
@@ -122,5 +128,5 @@ peer lifecycle chaincode querycommitted --channelID "$CHANNEL" --name "$CC_NAME"
 infoln "initializing public parameters via chaincode Init..."
 peer chaincode invoke -o localhost:7050 \
   --ordererTLSHostnameOverride orderer.sworna.example.com --tls --cafile "$ORDERER_CA" \
-  -C "$CHANNEL" --name "$CC_NAME" --isInit -c '{"Args":[]}' \
+  -C "$CHANNEL" --name "$CC_NAME" --isInit -c '{"Args":["init"]}' \
   "${PEER_FLAGS[@]}" --waitForEvent
