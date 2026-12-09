@@ -10,12 +10,6 @@ A two-tier Central Bank Digital Currency (CBDC) platform built on Hyperledger Fa
 - All transfers are **zero-knowledge** (Idemix/ZKP) — amounts and identities are private
 - Settled on a private blockchain (`settlement` channel)
 
-## Master Specification (Publication-Ready)
-
-| Document | Format | Description |
-|:---|:---|:---|
-| **[Master Specification Markdown](docs/SWORNA-CBDC-MASTER-SPECIFICATION.md)** | Markdown | 5,600+ lines covering macroeconomic model, UTXO mechanics, Idemix/Pedersen cryptography, Go FSC flows, FastAPI backend, and workshop runbooks |
-| **Master Specification LaTeX** | LaTeX (.tex) | Maintained separately outside this repo (`../sworna-cbdc-latex/main.tex`, built via `./bin/sworna docs build --tex-only`) |
 
 ## Quick Start & Web Portals
 
